@@ -1774,7 +1774,7 @@ nav button:not(.active):hover {
 :is(.field-frame, .search):focus-within::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -3px;
   pointer-events: none;
   --bar: linear-gradient(var(--lime), var(--lime));
   background:
@@ -1787,4 +1787,22 @@ nav button:not(.active):hover {
     var(--bar) bottom right/9px 3px,
     var(--bar) bottom right/3px 9px;
   background-repeat: no-repeat;
+}
+.search:focus-within::after {
+  inset: -4px;
+}
+:is(.field-frame, .search)::before {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  z-index: 1;
+  background: #92978a;
+  pointer-events: none;
+}
+:is(.field-frame, .search):focus-within::before {
+  background: var(--lime);
+  box-shadow: 0 0 6px #c6ff0080;
 }
