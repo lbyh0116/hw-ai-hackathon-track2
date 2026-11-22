@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 
+const cutDuration = 360;
+const strikeDelay = 55;
+const echoDuration = 240;
+
 export function useButtonFeedback() {
   useEffect(() => {
     function click(event: MouseEvent) {
@@ -19,12 +23,12 @@ export function useButtonFeedback() {
       Object.assign(layer.style, {
         position: "fixed",
         pointerEvents: "none",
-        zIndex: "50",
+        zIndex: "2147483647",
         left: box.left + "px",
         top: box.top + "px",
         width: box.width + "px",
         height: box.height + "px",
-        overflow: "hidden",
+        overflow: "visible",
       });
       const replica = target.cloneNode(true) as HTMLElement;
       const originals = [target, ...target.querySelectorAll("*")];
@@ -59,23 +63,33 @@ export function useButtonFeedback() {
       edge.animate(
         [
           { transform: scale + "(0)", opacity: 0.8 },
-          { transform: scale + "(.48)", opacity: 0.8, offset: 20 / 130 },
-          { transform: scale + "(1)", opacity: 0.09, offset: 75 / 130 },
+          {
+            transform: scale + "(.48)",
+            opacity: 0.8,
+            offset: strikeDelay / cutDuration,
+          },
+          {
+            transform: scale + "(1)",
+            opacity: 0.09,
+            offset: (strikeDelay + echoDuration) / cutDuration,
+          },
           { transform: scale + "(1)", opacity: 0 },
         ],
-        { duration: 130, fill: "both" },
+        { duration: cutDuration, fill: "both" },
       );
       const bands = iconOnly
-        ? [[39, 39, 2]]
+        ? [[39, 39, 8]]
         : [
-            [30, 49, 4],
-            [65, 28, -2],
+            [30, 49, 18],
+            [65, 28, -10],
           ];
       for (const [start, end, shift] of bands) {
         const band = replica.cloneNode(true) as HTMLElement;
         band.style.clipPath = horizontal
           ? "inset(" + start + "% 0 " + end + "% 0)"
           : "inset(0 " + end + "% 0 " + start + "%)";
+        band.style.boxShadow =
+          "inset 3px 0 #867fff, inset -3px 0 #caff00, inset 0 2px #867fff, inset 0 -2px #caff00";
         band.style.textShadow = horizontal
           ? "-2px 0 #867fff"
           : "0 -2px #867fff";
@@ -98,13 +112,18 @@ export function useButtonFeedback() {
             { opacity: 0.8, transform: displacement, offset: 0.65 },
             { opacity: 0, transform: "none" },
           ],
-          { duration: 55, delay: 20, easing: "steps(2)", fill: "none" },
+          {
+            duration: echoDuration,
+            delay: strikeDelay,
+            easing: "steps(4)",
+            fill: "none",
+          },
         );
         band.style.opacity = "0";
       }
       document.querySelector(".button-cut")?.remove();
       document.body.append(layer);
-      window.setTimeout(() => layer.remove(), 130);
+      window.setTimeout(() => layer.remove(), cutDuration);
     }
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
