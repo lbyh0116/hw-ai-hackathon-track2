@@ -4,7 +4,7 @@ import {
   Check,
   CornerDownRight,
   Route as RouteIcon,
-} from "lucide-react";
+} from "./PixelIcons";
 import { exerciseFor, nodes, normalizeAnswer, sections } from "./catalog";
 import { localDay, type Profile, type ReviewEvent } from "./domain";
 export default function Review({

@@ -8,7 +8,7 @@ import {
   Minus,
   Plus,
   Route,
-} from "lucide-react";
+} from "./PixelIcons";
 import { Terrain } from "./Terrain";
 import { nodes, sections, colors } from "./catalog";
 import { localDay, type Profile } from "./domain";
@@ -19,6 +19,7 @@ type Props = {
   select: (id: string) => void;
   scan: () => void;
   review: () => void;
+  onSelectedMount: (el: SVGGElement) => void;
   openProblem: (id: string) => void;
 };
 const paths = [
@@ -32,6 +33,7 @@ export default function Atlas({
   select,
   scan,
   review,
+  onSelectedMount,
   openProblem,
 }: Props) {
   const [zoom, setZoom] = useState(1);
@@ -158,6 +160,9 @@ export default function Atlas({
                         }
                       }}
                       onClick={() => select(n.id)}
+                      ref={(el) => {
+                        if (active && el) onSelectedMount(el);
+                      }}
                       className="mapnode"
                       transform={"translate(" + n.x + " " + n.y + ")"}
                     >

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileImage, ImagePlus, ScanLine, Upload, X } from "lucide-react";
+import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
 import { demo as baseDemo, nodes } from "./catalog";
 import CropImage from "./CropImage";
 const demo: Draft = {

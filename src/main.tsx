@@ -17,7 +17,7 @@ import {
   Search,
   UserRound,
   X,
-} from "lucide-react";
+} from "./PixelIcons";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import Atlas from "./Atlas";
@@ -26,6 +26,8 @@ import Review from "./Review";
 import { nodes, sampleWorkspace } from "./catalog";
 import { localDay, recordReview, type Problem, type Workspace } from "./domain";
 import { store } from "./store";
+import { useButtonFeedback, landEvidence } from "./feedback";
+import { WeekActivity } from "./WeekActivity";
 import "./style.css";
 
 const pages = [
@@ -36,9 +38,13 @@ const pages = [
   ["review", "复习路线", Route],
 ] as const;
 type Page = (typeof pages)[number][0];
-const pageColors = ["#caff00", "#ff842b", "#ff5598", "#93a0ff", "#59e6cc"];
+const pageColors = ["#caff00", "#96a2ff", "#deead0", "#c1ceff", "#dbff78"];
 const pageNames = ["ATLAS", "INTAKE", "ARCHIVE", "METHOD", "REVIEW"];
 function App() {
+  useButtonFeedback();
+  const pendingEvidence = useRef<DOMRect | null>(null);
+  const [inspect, setInspect] = useState("");
+  const [preview, setPreview] = useState<Page | null>(null);
   const [db, setDb] = useState<Workspace>(),
     [error, setError] = useState(""),
     [toast, setToast] = useState("");
@@ -97,6 +103,7 @@ function App() {
     return <div className="boot">{error || "正在打开本地学习档案…"}</div>;
   const profile = db.profiles.find((p) => p.id === db.active)!;
   function navigate(to: Page) {
+    setPreview(null);
     setPage(to);
     setDetail("");
     setQuery("");
@@ -126,6 +133,10 @@ function App() {
         ...items,
       ];
     });
+    pendingEvidence.current =
+      document
+        .querySelector(".crop-frame,.sample-paper")
+        ?.getBoundingClientRect() ?? null;
     select(d.node);
     navigate("map");
     setToast("已归档到 " + nodes.find((n) => n.id === d.node)?.name);
@@ -143,6 +154,7 @@ function App() {
       nodes.find((n) => n.id === p.node)?.name
     ).includes(query),
   );
+  const inspected = filtered.find((p) => p.id === inspect) ?? filtered[0];
   const cards = Array.from(
     new Set(filtered.map((p) => p.method.trim()).filter(Boolean)),
   );
@@ -186,6 +198,7 @@ function App() {
               </div>
             ))}
           </div>
+          <WeekActivity profile={profile} />
           <button className="mast-profile" onClick={() => showProfiles(true)}>
             <UserRound />
             <span>
@@ -195,14 +208,25 @@ function App() {
             <ChevronDown />
           </button>
         </header>
-        <aside className="channel-rail">
+        <aside
+          className="channel-rail"
+          onMouseLeave={() => setPreview(null)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node))
+              setPreview(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setPreview(null);
+          }}
+        >
           <nav aria-label="学习工作区">
             {pages.map(([id, label, Icon], i) => (
               <button
                 key={id}
                 aria-label={label}
                 aria-current={page === id ? "page" : undefined}
-                title={label}
+                onMouseEnter={() => setPreview(id)}
+                onFocus={() => setPreview(id)}
                 className="channel-tab"
                 style={{ "--tab": pageColors[i] } as React.CSSProperties}
                 onClick={() => navigate(id)}
@@ -214,6 +238,35 @@ function App() {
               </button>
             ))}
           </nav>
+          {preview && (
+            <section className="rail-preview">
+              <small>
+                {pageNames[pages.findIndex(([id]) => id === preview)]}
+              </small>
+              <h3>{pages.find(([id]) => id === preview)?.[1]}</h3>
+              {preview === "problems" || preview === "methods" ? (
+                profile.problems
+                  .filter((p) => preview === "problems" || p.method)
+                  .slice(0, 3)
+                  .map((p) => (
+                    <button key={p.id} onClick={() => openProblem(p.id)}>
+                      {preview === "methods" ? p.method : p.title}
+                    </button>
+                  ))
+              ) : (
+                <p>
+                  {preview === "review"
+                    ? profile.problems.filter(
+                        (p) => p.reason && p.stage < 4 && p.due <= localDay(),
+                      ).length + " 个到期问题"
+                    : preview === "scan"
+                      ? "图片导入 · 裁剪 · 图文校对"
+                      : nodes.length + " 个知识节点"}
+                </p>
+              )}
+              <button onClick={() => navigate(preview)}>进入工作区 →</button>
+            </section>
+          )}
           <div className="rail-storage" title="本地存储">
             <Network size={12} /> LOCAL
           </div>
@@ -247,6 +300,12 @@ function App() {
                   select={select}
                   scan={() => navigate("scan")}
                   review={() => navigate("review")}
+                  onSelectedMount={(element) => {
+                    if (pendingEvidence.current) {
+                      landEvidence(pendingEvidence.current, element);
+                      pendingEvidence.current = null;
+                    }
+                  }}
                   openProblem={openProblem}
                 />
               )}
@@ -287,25 +346,44 @@ function App() {
                     />
                   </label>
                   {page === "problems" ? (
-                    <div className="library">
-                      {filtered.map((p) => (
-                        <button
-                          key={p.id}
-                          className="library-row"
-                          onClick={() => setDetail(p.id)}
-                        >
-                          <span className="code">{p.node}</span>
-                          <div>
-                            <b>{p.title}</b>
-                            <small>
-                              {p.reason || "待补充错因"} · {p.added}
-                            </small>
-                          </div>
-                          <ArrowUpRight />
-                        </button>
-                      ))}
-                      {!filtered.length && (
-                        <p className="empty">没有匹配的错题。</p>
+                    <div className="archive-desk">
+                      <div className="library">
+                        {filtered.map((p) => (
+                          <button
+                            key={p.id}
+                            className="library-row"
+                            onMouseEnter={() => setInspect(p.id)}
+                            onFocus={() => setInspect(p.id)}
+                            onClick={() => setDetail(p.id)}
+                          >
+                            <span className="code">{p.node}</span>
+                            <div>
+                              <b>{p.title}</b>
+                              <small>
+                                {p.reason || "待补充错因"} · {p.added}
+                              </small>
+                            </div>
+                            <ArrowUpRight />
+                          </button>
+                        ))}
+                        {!filtered.length && (
+                          <p className="empty">没有匹配的错题。</p>
+                        )}
+                      </div>
+                      {inspected && (
+                        <article className="archive-sheet paper">
+                          <small>
+                            {inspected.node} / {inspected.added}
+                          </small>
+                          <h3>{inspected.title}</h3>
+                          {inspected.image ? (
+                            <img src={inspected.image} alt="错题原稿预览" />
+                          ) : (
+                            <p>{inspected.steps}</p>
+                          )}
+                          <hr />
+                          <p>{inspected.reason || "待补充错因"}</p>
+                        </article>
                       )}
                     </div>
                   ) : (

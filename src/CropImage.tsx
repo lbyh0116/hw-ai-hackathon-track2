@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Crop, RotateCcw } from "lucide-react";
+import { Crop, RotateCcw } from "./PixelIcons";
 type Point = { x: number; y: number };
 export default function CropImage({
   src,
