@@ -36,6 +36,8 @@ const pages = [
   ["review", "复习路线", Route],
 ] as const;
 type Page = (typeof pages)[number][0];
+const pageColors = ["#caff00", "#ff842b", "#ff5598", "#93a0ff", "#59e6cc"];
+const pageNames = ["ATLAS", "INTAKE", "ARCHIVE", "METHOD", "REVIEW"];
 function App() {
   const [db, setDb] = useState<Workspace>(),
     [error, setError] = useState(""),
@@ -144,57 +146,90 @@ function App() {
   const cards = Array.from(
     new Set(filtered.map((p) => p.method.trim()).filter(Boolean)),
   );
+  const pageIndex = pages.findIndex(([id]) => id === page);
+  const serial = String(pageIndex + 1).padStart(3, "0");
   return (
     <MotionConfig reducedMotion="user">
-      <div className="app">
-        <aside>
-          <div className="brand">
-            <span className="brand-mark">
-              <i />
-              <i />
-              <i />
-            </span>
-            <div>
-              TRACE<small>回 路</small>
-            </div>
+      <div
+        className="app console"
+        style={{ "--channel": pageColors[pageIndex] } as React.CSSProperties}
+      >
+        <header className="mast">
+          <div className="mast-brand">
+            <span aria-hidden="true">▚</span> TRACE
           </div>
-          <div className="nav-caption">工作空间</div>
-          <nav>
-            {pages.map(([id, label, Icon]) => (
+          <div className="mast-page">
+            <b>{serial}</b>
+            <span>
+              {pageNames[pageIndex]}
+              <strong>{pages[pageIndex][1]}</strong>
+            </span>
+            <i aria-hidden="true" />
+          </div>
+          <div className="mast-stats">
+            {[
+              ["错题", profile.problems.length],
+              [
+                "方法",
+                new Set(
+                  profile.problems.map((p) => p.method.trim()).filter(Boolean),
+                ).size,
+              ],
+              [
+                "练习",
+                profile.problems.reduce((sum, p) => sum + p.events.length, 0),
+              ],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <b>{String(value).padStart(2, "0")}</b>
+              </div>
+            ))}
+          </div>
+          <button className="mast-profile" onClick={() => showProfiles(true)}>
+            <UserRound />
+            <span>
+              {profile.name}
+              <small>{profile.grade}数学</small>
+            </span>
+            <ChevronDown />
+          </button>
+        </header>
+        <aside className="channel-rail">
+          <nav aria-label="学习工作区">
+            {pages.map(([id, label, Icon], i) => (
               <button
-                className={page === id ? "active" : ""}
                 key={id}
+                aria-label={label}
+                aria-current={page === id ? "page" : undefined}
+                title={label}
+                className="channel-tab"
+                style={{ "--tab": pageColors[i] } as React.CSSProperties}
                 onClick={() => navigate(id)}
               >
+                <b>{String(i + 1).padStart(3, "0")}</b>
                 <Icon />
-                {label}
-                {page === id && <ChevronRight className="nav-arrow" />}
+                <span>{label}</span>
+                <small aria-hidden="true">{pageNames[i]}</small>
               </button>
             ))}
           </nav>
-          <div className="aside-bottom">
-            <div className="storage">
-              <i /> 本地存储
-            </div>
-            <button className="profile" onClick={() => showProfiles(true)}>
-              <UserRound />
-              <span>
-                {profile.name}
-                <small>{profile.grade} · 数学</small>
-              </span>
-              <ChevronDown size={16} />
-            </button>
+          <div className="rail-storage" title="本地存储">
+            <Network size={12} /> LOCAL
           </div>
         </aside>
         <main>
           <div className="topbar">
             <span>
-              <Network size={15} /> 学习空间 <ChevronRight size={13} />{" "}
-              {pages.find((v) => v[0] === page)?.[1]}
+              <Network size={14} /> 学习空间 <ChevronRight size={13} />{" "}
+              {pageNames[pageIndex]} / {serial}
             </span>
-            <button onClick={() => showProfiles(true)}>
-              {profile.grade}数学 <ChevronDown size={14} />
-            </button>
+            <i aria-hidden="true" />
+          </div>
+          <div key={page} className="channel-wipe" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <i key={i} />
+            ))}
           </div>
           <AnimatePresence mode="wait">
             <motion.div

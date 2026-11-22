@@ -1134,3 +1134,317 @@ nav button:not(.active):hover {
     transform: translate(1px, 2px);
   }
 }
+
+@font-face {
+  font-family: TraceGrid;
+  src: url("./fonts/eventide-grid.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: TraceSignal;
+  src: url("./fonts/eventide-signal.woff2") format("woff2");
+  font-display: swap;
+}
+.console {
+  --mono: TraceSignal, Consolas, monospace;
+  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-rows: 78px 1fr;
+}
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  grid-column: 1/-1;
+  display: flex;
+  align-items: stretch;
+  background: #060606;
+  border-bottom: 1px solid #565656;
+}
+.mast-brand,
+.mast-page {
+  background: var(--channel);
+  color: #101010;
+  display: flex;
+  align-items: center;
+}
+.mast-brand {
+  font:
+    34px TraceGrid,
+    sans-serif;
+  padding: 0 24px;
+  gap: 9px;
+}
+.mast-brand span {
+  font: 40px/1 sans-serif;
+}
+.mast-page {
+  gap: 16px;
+  padding: 4px 22px;
+  position: relative;
+}
+.mast-page:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18%;
+  bottom: 18%;
+  width: 1px;
+  background: #0006;
+}
+.mast-page b {
+  font:
+    clamp(40px, 4.7vw, 75px)/1 TraceGrid,
+    sans-serif;
+}
+.mast-page span {
+  display: grid;
+  gap: 3px;
+  font:
+    12px TraceSignal,
+    monospace;
+}
+.mast-page strong {
+  font:
+    700 14px "Microsoft YaHei UI",
+    sans-serif;
+}
+.mast-page i,
+.topbar i {
+  width: 35px;
+  height: 32px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 4px,
+    currentColor 4px 5px,
+    transparent 5px 8px
+  );
+}
+.mast-stats {
+  display: flex;
+  margin: auto 0 auto 20px;
+}
+.mast-stats div {
+  display: grid;
+  border-left: 1px solid #444;
+  padding: 4px 14px;
+  gap: 5px;
+}
+.mast-stats b {
+  font: 17px TraceGrid;
+}
+.mast-stats small {
+  font-size: 11px;
+}
+.mast-profile {
+  margin-left: auto;
+  align-self: stretch;
+  border: 0;
+  border-left: 1px solid #444;
+  background: #101010;
+  padding: 0 16px;
+}
+.mast-profile span {
+  text-align: left;
+}
+.mast-profile small {
+  display: block;
+  font-size: 10px;
+}
+.console .channel-rail {
+  height: calc(100vh - 78px);
+  top: 78px;
+  padding: 12px 7px 5px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.channel-rail nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(7, minmax(38px, 1fr));
+  gap: 4px;
+  flex: 1;
+  max-height: 680px;
+}
+.channel-rail .channel-tab {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: column;
+  padding: 7px 2px;
+  color: #080808;
+  background: var(--tab);
+  min-height: 0;
+  gap: 2px;
+  overflow: hidden;
+}
+.channel-tab:nth-child(1) {
+  grid-area: 1/1/3/2;
+}
+.channel-tab:nth-child(2) {
+  grid-area: 2/2/4/3;
+}
+.channel-tab:nth-child(3) {
+  grid-area: 3/1/6/2;
+}
+.channel-tab:nth-child(4) {
+  grid-area: 4/2/7/3;
+}
+.channel-tab:nth-child(5) {
+  grid-area: 6/1/8/2;
+}
+.channel-rail .channel-tab:before {
+  display: none;
+}
+.channel-tab b {
+  font: 13px TraceGrid;
+  border-bottom: 2px solid;
+}
+.channel-tab span {
+  writing-mode: vertical-rl;
+  font:
+    bold 13px/1.1 "Microsoft YaHei UI",
+    sans-serif;
+  letter-spacing: 1px;
+}
+.channel-tab small {
+  font: 8px TraceSignal;
+  color: inherit;
+}
+.channel-tab[aria-current="page"] {
+  box-shadow: inset 0 0 0 2px white;
+}
+.channel-tab[aria-current="page"]:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 45%;
+  border: 5px solid transparent;
+  border-right-color: #000;
+}
+.channel-rail .channel-tab:hover {
+  background: var(--tab);
+  transform: translateY(-2px);
+  filter: brightness(1.22);
+}
+.rail-storage {
+  margin-top: auto;
+  font: 9px TraceSignal;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 2px;
+  color: #aaa;
+}
+.console .topbar {
+  height: 34px;
+  font:
+    10px var(--mono),
+    "Microsoft YaHei UI",
+    sans-serif;
+}
+.topbar i {
+  height: 9px;
+  width: 48px;
+  color: var(--channel);
+}
+.console .metrics strong,
+.console .node-icon b {
+  font-family: TraceGrid, sans-serif;
+  letter-spacing: 0;
+}
+.console .primary {
+  background: var(--channel);
+  border-color: var(--channel);
+}
+.console .content:after {
+  display: none;
+}
+.console main {
+  position: relative;
+}
+.channel-wipe {
+  position: fixed;
+  inset: 78px 0 0 118px;
+  z-index: 3;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  overflow: hidden;
+}
+.channel-wipe i {
+  transform: scaleX(0);
+  background: var(--channel);
+  animation: channel-mask 0.6s cubic-bezier(0.66, 0, 0.24, 1) both;
+}
+.channel-wipe i:nth-child(2) {
+  background: #6366ff;
+  animation-delay: 35ms;
+}
+.channel-wipe i:nth-child(3) {
+  background: #eeeee3;
+  animation-delay: 65ms;
+}
+.channel-wipe i:nth-child(4) {
+  animation-delay: 95ms;
+}
+@keyframes channel-mask {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  42%,
+  56% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  57% {
+    transform-origin: right;
+  }
+  100% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .channel-wipe {
+    display: none;
+  }
+}
+@media (max-height: 760px) {
+  .channel-tab small {
+    display: none;
+  }
+  .channel-rail nav {
+    grid-template-rows: repeat(7, minmax(56px, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .console {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .mast-brand {
+    font-size: 18px;
+    padding: 0 6px;
+  }
+  .mast-page {
+    gap: 6px;
+    padding: 3px 9px;
+  }
+  .mast-page i,
+  .mast-stats {
+    display: none;
+  }
+  .channel-wipe {
+    left: 88px;
+  }
+  .channel-tab span {
+    font-size: 11px;
+  }
+  .mast-profile {
+    padding: 4px;
+  }
+}
