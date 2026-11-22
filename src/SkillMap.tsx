@@ -119,6 +119,7 @@ export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
                       <g
                         transform={"translate(0 " + y + ")"}
                         className="solver-node"
+                        data-issues={amount > 0}
                         role="button"
                         aria-label={n.name}
                         aria-pressed={active}
@@ -148,6 +149,7 @@ export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
                           strokeOpacity=".5"
                         />
                         <circle
+                          className="solver-outer"
                           r="17"
                           fill="none"
                           stroke={ink}
@@ -155,6 +157,7 @@ export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
                           strokeDasharray="12 3"
                         />
                         <circle
+                          className="solver-inner"
                           r="12"
                           fill="none"
                           stroke={amount ? "#9192ff" : "#343637"}

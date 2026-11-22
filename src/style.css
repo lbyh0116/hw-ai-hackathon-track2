@@ -1734,3 +1734,37 @@ label:has(:focus-visible):before {
   -webkit-text-stroke: 1.4px #15161a;
   color: transparent;
 }
+.solver-node[data-issues="true"] {
+  --outer-period: 28s;
+  --inner-period: 19s;
+}
+.solver-node[data-issues="true"][aria-pressed="true"] {
+  --outer-period: 9s;
+  --inner-period: 6s;
+}
+.solver-node[data-issues="true"][aria-pressed="true"] .focus-ring {
+  stroke: #aaa0ff;
+  stroke-width: 3.5px;
+  stroke-linecap: butt;
+  stroke-dasharray: 24 8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .solver-node[data-issues="true"] .solver-outer {
+    animation: solver-orbit var(--outer-period) linear infinite;
+  }
+  .solver-node[data-issues="true"] .solver-inner {
+    animation: solver-orbit var(--inner-period) linear infinite reverse;
+  }
+  .solver-node[data-issues="true"][aria-pressed="true"] .focus-ring {
+    animation: solver-orbit 12s linear infinite reverse;
+  }
+  .solver-node circle {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes solver-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
