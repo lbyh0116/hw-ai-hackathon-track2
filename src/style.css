@@ -849,3 +849,288 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+/* Optical instrument theme */
+:root {
+  --base: #000;
+  --panel: #080808;
+  --line: #393939;
+  --lime: #c6ff00;
+  --muted: #b6b7b9;
+  background: #000;
+  color: #f8f8f5;
+}
+body,
+.app,
+main,
+.topbar,
+aside,
+.map-panel,
+.inspector,
+.metrics,
+.scan-source,
+.route-card,
+.method,
+.modal:not(.paper) {
+  background: #000;
+}
+button,
+textarea,
+input,
+select {
+  border-radius: 0;
+}
+aside {
+  border-right: 1px solid #505050;
+}
+.brand {
+  font-size: 38px;
+  color: #fff;
+  letter-spacing: -3px;
+}
+.brand-mark i {
+  background: #c6ff00;
+}
+nav button {
+  border-radius: 0;
+  position: relative;
+}
+nav button:before {
+  content: "";
+  width: 3px;
+  height: 18px;
+  background: var(--rail, #c6ff00);
+}
+nav button:nth-child(2) {
+  --rail: #64ebff;
+}
+nav button:nth-child(3) {
+  --rail: #ff799d;
+}
+nav button:nth-child(4) {
+  --rail: #a898ff;
+}
+nav button:nth-child(5) {
+  --rail: #ff925c;
+}
+nav button.active {
+  background: var(--rail, #c6ff00);
+  color: #000;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 94% 100%, 0 100%);
+}
+nav button:not(.active):hover {
+  background: #202020;
+  transform: translateX(2px);
+}
+.pagehead h1 {
+  font-weight: 950;
+  letter-spacing: -0.065em;
+}
+.eyebrow {
+  color: var(--lime);
+  letter-spacing: 0.18em;
+}
+.primary {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 93% 100%, 0 100%);
+  padding-right: 22px;
+}
+.metrics {
+  gap: 6px;
+  border: 0;
+}
+.metrics div {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 18px;
+  border: 0 !important;
+  color: #080808;
+  background: #e9eae3;
+}
+.metrics div:nth-child(2) {
+  background: var(--lime);
+}
+.metrics div:nth-child(3) {
+  background: #686aff;
+}
+.metrics span,
+.metrics small,
+.metrics .accent {
+  color: #060606;
+}
+.metrics strong {
+  font: bold 48px/0.95 var(--mono);
+  letter-spacing: -4px;
+}
+.metrics div:after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 13px;
+  width: 24%;
+  height: 11px;
+  background: repeating-linear-gradient(
+    90deg,
+    #000 0 2px,
+    transparent 2px 5px,
+    #000 5px 6px,
+    transparent 6px 9px
+  );
+  opacity: 0.7;
+}
+.panelbar {
+  background: #101010;
+  border-top: 2px solid #bfc0bd;
+}
+.inspector .panelbar {
+  border-top-color: var(--lime);
+}
+.map-viewport {
+  background-color: #000;
+  background-image:
+    linear-gradient(#29292965 1px, transparent 1px),
+    linear-gradient(90deg, #29292965 1px, transparent 1px),
+    radial-gradient(#444 1px, transparent 1px);
+  background-size:
+    70px 70px,
+    70px 70px,
+    10px 10px;
+}
+.mapnode text {
+  font-size: 12px;
+  stroke: #000;
+  stroke-width: 4px;
+}
+.mapnode:hover rect[transform] {
+  stroke: white;
+  stroke-width: 3px;
+}
+.map-reference {
+  stroke: #999;
+}
+.node-icon {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  color: #000;
+  width: 100%;
+  height: 83px;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 94% 100%, 0 100%);
+}
+.node-icon b {
+  font:
+    900 italic 64px/0.9 Arial,
+    sans-serif;
+  letter-spacing: -6px;
+}
+.node-icon i {
+  position: absolute;
+  right: -8%;
+  width: 62%;
+  height: 160%;
+  transform: skew(-24deg);
+  background: repeating-linear-gradient(0deg, transparent 0 5px, #000 5px 8px);
+  mask-image: radial-gradient(ellipse, #000 22%, transparent 70%);
+}
+.route-banner {
+  background: #101010;
+  border-color: #6262ff;
+  border-left: 9px solid #686aff;
+  color: #fff;
+}
+.route-banner span {
+  color: #c9c9d4;
+}
+.route-banner > svg {
+  color: #9f9fff;
+}
+.record-link,
+.profile,
+.library-row,
+.zoom button {
+  background: #121212;
+}
+.method {
+  border-top: 3px solid #a898ff;
+}
+.route-card {
+  border-top: 3px solid #686aff;
+}
+.route-card:hover,
+.method:focus-within {
+  background: #181827;
+}
+.search:focus-within {
+  border-color: #63edff;
+}
+.paper {
+  border-top: 5px solid #63edff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .content {
+    position: relative;
+  }
+  .content:after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(
+      90deg,
+      #c6ff00 0 48%,
+      #686aff 48% 79%,
+      #ff799d 79%
+    );
+    animation: gate 0.5s ease-out both;
+  }
+  @keyframes gate {
+    0% {
+      transform: scaleX(0.04);
+      transform-origin: left;
+      opacity: 1;
+    }
+    70% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .node-icon {
+    animation: decode 0.32s steps(5) both;
+  }
+  @keyframes decode {
+    from {
+      clip-path: inset(0 75% 0 0);
+      filter: hue-rotate(70deg);
+    }
+    to {
+      clip-path: polygon(0 0, 100% 0, 100% 80%, 94% 100%, 0 100%);
+      filter: none;
+    }
+  }
+  .mapnode[aria-pressed="true"] circle[stroke-dasharray="3 4"] {
+    animation: lock-spin 12s linear infinite;
+  }
+  @keyframes lock-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  button {
+    transition:
+      background 0.12s,
+      transform 0.12s;
+  }
+  button:active:not(:disabled) {
+    transform: translate(1px, 2px);
+  }
+}

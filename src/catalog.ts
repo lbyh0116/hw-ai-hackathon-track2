@@ -6,7 +6,7 @@ import {
   type Workspace,
 } from "./domain";
 export const sections = ["集合与逻辑", "函数与性质", "不等式"];
-export const colors = ["#aae9ce", "#beef39", "#8f9dff"];
+export const colors = ["#63edff", "#c6ff00", "#ff799d"];
 export const nodes: CourseNode[] = [
   ["A1", "集合表示", 0, 62, 114],
   ["A2", "集合运算", 0, 183, 114],

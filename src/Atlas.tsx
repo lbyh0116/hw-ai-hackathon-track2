@@ -8,8 +8,8 @@ import {
   Minus,
   Plus,
   Route,
-  ScanLine,
 } from "lucide-react";
+import { Terrain } from "./Terrain";
 import { nodes, sections, colors } from "./catalog";
 import { localDay, type Profile } from "./domain";
 
@@ -107,6 +107,7 @@ export default function Atlas({
                 ].join(" ")}
                 aria-label="高中数学知识网络"
               >
+                <Terrain />
                 <defs>
                   <pattern
                     id="dots"
@@ -255,8 +256,12 @@ export default function Atlas({
             <small>{node.id}</small>
           </div>
           <div className="inspect-content">
-            <div className="node-icon">
-              <ScanLine size={28} />
+            <div
+              className="node-icon"
+              style={{ backgroundColor: colors[node.section] }}
+            >
+              <b>{node.id}</b>
+              <i aria-hidden="true" />
             </div>
             <small className="eyebrow">{sections[node.section]}</small>
             <h2>{node.name}</h2>
