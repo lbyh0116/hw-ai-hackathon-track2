@@ -1,0 +1,455 @@
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import {
+  Activity,
+  ArrowUpRight,
+  BookOpen,
+  Boxes,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  FileStack,
+  Map,
+  Network,
+  Route,
+  ScanLine,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import Atlas from "./Atlas";
+import Scan, { type Capture } from "./Scan";
+import Review from "./Review";
+import { nodes, sampleWorkspace } from "./catalog";
+import { localDay, recordReview, type Problem, type Workspace } from "./domain";
+import { store } from "./store";
+import "./style.css";
+
+const pages = [
+  ["map", "知识地图", Map],
+  ["scan", "扫描工作台", ScanLine],
+  ["problems", "个人错题库", FileStack],
+  ["methods", "个人知识库", BookOpen],
+  ["review", "复习路线", Route],
+] as const;
+type Page = (typeof pages)[number][0];
+function App() {
+  const [db, setDb] = useState<Workspace>(),
+    [error, setError] = useState(""),
+    [toast, setToast] = useState("");
+  const [page, setPage] = useState<Page>("map"),
+    [selected, select] = useState("F3"),
+    [detail, setDetail] = useState(""),
+    [query, setQuery] = useState("");
+  const [profiles, showProfiles] = useState(false),
+    [name, setName] = useState(""),
+    [grade, setGrade] = useState("高三");
+  const writing = useRef(false),
+    latest = useRef<Workspace | undefined>(undefined);
+  useEffect(() => {
+    (async () => {
+      let data = await store.load();
+      if (!data) {
+        data = sampleWorkspace();
+        await store.save(data);
+      }
+      latest.current = data;
+      setDb(data);
+    })().catch(() => setError("本地档案读取失败，请检查存储空间后重新打开。"));
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+  useEffect(() => {
+    function close(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        showProfiles(false);
+        setDetail("");
+      }
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
+  async function commit(fn: (data: Workspace) => Workspace) {
+    if (writing.current || !latest.current)
+      throw Error("正在保存，请稍后重试。");
+    writing.current = true;
+    try {
+      const next = fn(latest.current);
+      await store.save(next);
+      latest.current = next;
+      setDb(next);
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "本地保存失败");
+      throw e;
+    } finally {
+      writing.current = false;
+    }
+  }
+  if (!db)
+    return <div className="boot">{error || "正在打开本地学习档案…"}</div>;
+  const profile = db.profiles.find((p) => p.id === db.active)!;
+  function navigate(to: Page) {
+    setPage(to);
+    setDetail("");
+    setQuery("");
+    showProfiles(false);
+  }
+  async function updateProblems(fn: (p: Problem[]) => Problem[]) {
+    await commit((d) => ({
+      ...d,
+      profiles: d.profiles.map((p) =>
+        p.id === profile.id ? { ...p, problems: fn(p.problems) } : p,
+      ),
+    }));
+  }
+  async function archive(d: Capture) {
+    await updateProblems((items) => {
+      if (d.digest && items.some((p) => p.digest === d.digest))
+        throw Error("这张图已经归档，请在错题库查看。");
+      return [
+        {
+          ...d,
+          id: crypto.randomUUID(),
+          added: localDay(),
+          due: localDay(),
+          stage: 0,
+          events: [],
+        },
+        ...items,
+      ];
+    });
+    select(d.node);
+    navigate("map");
+    setToast("已归档到 " + nodes.find((n) => n.id === d.node)?.name);
+  }
+  const openProblem = (id: string) => {
+    navigate("problems");
+    setDetail(id);
+  };
+  const item = profile.problems.find((p) => p.id === detail);
+  const filtered = profile.problems.filter((p) =>
+    (
+      p.title +
+      p.reason +
+      p.method +
+      nodes.find((n) => n.id === p.node)?.name
+    ).includes(query),
+  );
+  const cards = Array.from(
+    new Set(filtered.map((p) => p.method.trim()).filter(Boolean)),
+  );
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="app">
+        <aside>
+          <div className="brand">
+            <span className="brand-mark">
+              <i />
+              <i />
+              <i />
+            </span>
+            <div>
+              TRACE<small>回 路</small>
+            </div>
+          </div>
+          <div className="nav-caption">工作空间</div>
+          <nav>
+            {pages.map(([id, label, Icon]) => (
+              <button
+                className={page === id ? "active" : ""}
+                key={id}
+                onClick={() => navigate(id)}
+              >
+                <Icon />
+                {label}
+                {page === id && <ChevronRight className="nav-arrow" />}
+              </button>
+            ))}
+          </nav>
+          <div className="aside-bottom">
+            <div className="storage">
+              <i /> 本地存储
+            </div>
+            <button className="profile" onClick={() => showProfiles(true)}>
+              <UserRound />
+              <span>
+                {profile.name}
+                <small>{profile.grade} · 数学</small>
+              </span>
+              <ChevronDown size={16} />
+            </button>
+          </div>
+        </aside>
+        <main>
+          <div className="topbar">
+            <span>
+              <Network size={15} /> 学习空间 <ChevronRight size={13} />{" "}
+              {pages.find((v) => v[0] === page)?.[1]}
+            </span>
+            <button onClick={() => showProfiles(true)}>
+              {profile.grade}数学 <ChevronDown size={14} />
+            </button>
+          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              className="content"
+              key={page + profile.id}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+            >
+              {page === "map" && (
+                <Atlas
+                  profile={profile}
+                  selected={selected}
+                  select={select}
+                  scan={() => navigate("scan")}
+                  review={() => navigate("review")}
+                  openProblem={openProblem}
+                />
+              )}
+              {page === "scan" && <Scan save={archive} />}
+              {page === "review" && (
+                <Review
+                  profile={profile}
+                  record={(id, event) =>
+                    updateProblems((items) =>
+                      items.map((p) =>
+                        p.id === id ? recordReview(p, event) : p,
+                      ),
+                    )
+                  }
+                />
+              )}
+              {(page === "problems" || page === "methods") && (
+                <>
+                  <header className="pagehead">
+                    <div>
+                      <small className="eyebrow">
+                        {page === "problems"
+                          ? "PROBLEM ARCHIVE"
+                          : "METHOD INDEX"}
+                      </small>
+                      <h1>
+                        {page === "problems" ? "个人错题库" : "个人知识库"}
+                      </h1>
+                    </div>
+                  </header>
+                  <label className="search">
+                    <Search />
+                    <input
+                      aria-label="搜索题目或知识点"
+                      placeholder="搜索题目、错因或知识点"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                  </label>
+                  {page === "problems" ? (
+                    <div className="library">
+                      {filtered.map((p) => (
+                        <button
+                          key={p.id}
+                          className="library-row"
+                          onClick={() => setDetail(p.id)}
+                        >
+                          <span className="code">{p.node}</span>
+                          <div>
+                            <b>{p.title}</b>
+                            <small>
+                              {p.reason || "待补充错因"} · {p.added}
+                            </small>
+                          </div>
+                          <ArrowUpRight />
+                        </button>
+                      ))}
+                      {!filtered.length && (
+                        <p className="empty">没有匹配的错题。</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="card-grid">
+                      {cards.map((method) => (
+                        <article className="method" key={method}>
+                          <BookOpen />
+                          <h3>{method}</h3>
+                          {profile.problems
+                            .filter((p) => p.method.trim() === method)
+                            .map((p) => (
+                              <button
+                                key={p.id}
+                                onClick={() => openProblem(p.id)}
+                              >
+                                来源 · {p.title}
+                                <ArrowUpRight />
+                              </button>
+                            ))}
+                        </article>
+                      ))}
+                      {!cards.length && (
+                        <p className="empty">没有匹配的方法卡。</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+        {item && (
+          <div className="overlay" onClick={() => setDetail("")}>
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-label="错题详情"
+              className="modal paper"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="close"
+                aria-label="关闭"
+                autoFocus
+                onClick={() => setDetail("")}
+              >
+                <X />
+              </button>
+              <small className="eyebrow">
+                {item.node} · {nodes.find((n) => n.id === item.node)?.name}
+              </small>
+              <h2>{item.title}</h2>
+              {item.id === "sample-0" && (
+                <div
+                  dangerouslySetInnerHTML={{
+                    __html: katex.renderToString("f(x)=\\log_2(x^2-1)", {
+                      throwOnError: false,
+                    }),
+                  }}
+                />
+              )}
+              {item.image && (
+                <img className="detail-img" src={item.image} alt="已归档原图" />
+              )}
+              {[
+                ["解题步骤", item.steps],
+                ["确认的错因", item.reason],
+                ["个人方法", item.method],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <h4>{k}</h4>
+                  <p>{v || "待补充"}</p>
+                </div>
+              ))}
+              <h4>复习记录 · {item.events.length}</h4>
+              {item.events
+                .slice()
+                .reverse()
+                .map((e, i) => (
+                  <p key={i}>
+                    {e.day}　
+                    {
+                      {
+                        pass: "独立通过",
+                        hint: "提示后通过",
+                        miss: "需要巩固",
+                      }[e.result]
+                    }
+                  </p>
+                ))}
+            </section>
+          </div>
+        )}
+        {profiles && (
+          <div className="overlay" onClick={() => showProfiles(false)}>
+            <section
+              className="modal"
+              role="dialog"
+              aria-label="学习档案"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="close"
+                aria-label="关闭"
+                onClick={() => showProfiles(false)}
+              >
+                <X />
+              </button>
+              <small className="eyebrow">LOCAL PROFILES</small>
+              <h2>学习档案</h2>
+              {db.profiles.map((p) => (
+                <button
+                  className="profile-row"
+                  key={p.id}
+                  onClick={async () => {
+                    await commit((d) => ({ ...d, active: p.id }));
+                    navigate("map");
+                  }}
+                >
+                  <UserRound />
+                  {p.name} · {p.grade}数学 {p.id === profile.id && <Check />}
+                </button>
+              ))}
+              <hr />
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!name.trim()) return;
+                  const id = crypto.randomUUID();
+                  await commit((d) => ({
+                    ...d,
+                    active: id,
+                    profiles: [
+                      ...d.profiles,
+                      { id, name: name.trim(), grade, problems: [] },
+                    ],
+                  }));
+                  setName("");
+                  navigate("map");
+                }}
+              >
+                <label>
+                  新档案名称
+                  <input
+                    autoFocus
+                    maxLength={24}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </label>
+                <label>
+                  学习阶段
+                  <select
+                    value={grade}
+                    onChange={(e) => setGrade(e.target.value)}
+                  >
+                    {["高一", "高二", "高三"].map((g) => (
+                      <option key={g}>{g}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="muted">当前科目包：高中数学</p>
+                <button className="primary">
+                  <Boxes /> 创建档案
+                </button>
+              </form>
+            </section>
+          </div>
+        )}
+        {toast && (
+          <div className="toast" role="status">
+            <Activity size={16} />
+            {toast}
+          </div>
+        )}
+      </div>
+    </MotionConfig>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

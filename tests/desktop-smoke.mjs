@@ -1,0 +1,89 @@
+import { _electron as electron } from "playwright";
+import { strict as assert } from "node:assert";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+const temp = await mkdtemp(path.join(tmpdir(), "trace-smoke-"));
+const errors = [];
+async function launch() {
+  const app = await electron.launch({
+    executablePath: process.env.TRACE_EXE || undefined,
+    args: [...(process.env.TRACE_EXE ? [] : ["."]), "--user-data-dir=" + temp],
+  });
+  const p = await app.firstWindow();
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.getByRole("heading", { name: "知识地图" }).waitFor();
+  return { app, p };
+}
+let { app, p } = await launch();
+try {
+  await p.getByRole("button", { name: "演示档案" }).click();
+  await p.getByLabel("新档案名称").fill("验收档案");
+  await p.getByRole("button", { name: "创建档案" }).click();
+  await p.getByRole("button", { name: "导入错题" }).click();
+  const png = await p.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 360;
+    c.height = 150;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 360, 150);
+    ctx.fillStyle = "black";
+    ctx.font = "24px sans-serif";
+    ctx.fillText("log(x - 4)", 20, 70);
+    return c.toDataURL().split(",")[1];
+  });
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "math.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+  await p.getByAltText("待校对的错题原图").waitFor();
+  await p.getByRole("button", { name: "框选题目" }).click();
+  const bounds = await p.getByAltText("待校对的错题原图").boundingBox();
+  await p.mouse.move(bounds.x + 3, bounds.y + 3);
+  await p.mouse.down();
+  await p.mouse.move(bounds.x + bounds.width - 3, bounds.y + bounds.height - 3);
+  await p.mouse.up();
+  await p.getByRole("button", { name: "应用选区" }).click();
+  await p.getByRole("status").filter({ hasText: "已裁剪" }).waitFor();
+  await p.getByLabel("题干", { exact: true }).fill("测试题 log(x − 4)");
+  await p.getByLabel("确认的错因（选填）").fill("遗漏严格边界");
+  await p.getByLabel("方法卡（选填）").fill("先写出正真数条件");
+  await p.getByRole("button", { name: "确认归档" }).click();
+  await p.getByRole("heading", { name: "知识地图" }).waitFor();
+  await p.getByRole("button", { name: "个人知识库", exact: true }).click();
+  await p.getByRole("heading", { name: "先写出正真数条件" }).waitFor();
+  await p.getByRole("button", { name: /来源/ }).click();
+  await p.getByRole("dialog", { name: "错题详情" }).waitFor();
+  await p.getByAltText("已归档原图").waitFor();
+  await p.getByRole("button", { name: "关闭" }).click();
+  await p.getByRole("button", { name: "复习路线", exact: true }).click();
+  await p.getByRole("button", { name: /今日到期/ }).click();
+  await p.getByLabel("我的答案").fill("x<2");
+  await p.getByRole("button", { name: "个人错题库", exact: true }).click();
+  await p.getByRole("heading", { name: "个人错题库" }).waitFor();
+  await p.getByRole("button", { name: "复习路线", exact: true }).click();
+  assert.equal(await p.getByLabel("我的答案").inputValue(), "x<2");
+  await p.getByRole("button", { name: "核对答案" }).click();
+  await p.getByText("已记录独立完成。").waitFor();
+  await p.getByRole("button", { name: "完成路线" }).click();
+  await p.getByRole("heading", { name: "本条路线已完成" }).waitFor();
+} finally {
+  await app.close();
+}
+({ app, p } = await launch());
+try {
+  await p.getByRole("button", { name: "验收档案" }).waitFor();
+  await p.getByRole("button", { name: "个人错题库", exact: true }).click();
+  await p.getByRole("button", { name: /测试题 log/ }).click();
+  await p.getByText(/复习记录 · 1/).waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    "Desktop verified: profile, image, archive, method source, variant, restart and review history.",
+  );
+} finally {
+  await app.close();
+}

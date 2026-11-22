@@ -1,0 +1,222 @@
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  CornerDownRight,
+  Route as RouteIcon,
+} from "lucide-react";
+import { exerciseFor, nodes, normalizeAnswer, sections } from "./catalog";
+import { localDay, type Profile, type ReviewEvent } from "./domain";
+export default function Review({
+  profile,
+  record,
+}: {
+  profile: Profile;
+  record: (id: string, e: ReviewEvent) => Promise<void>;
+}) {
+  const sessionKey = "trace.review.v1." + profile.id;
+  const [saved] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(sessionKey) || "null") as {
+        queue: string[];
+        index: number;
+        answer: string;
+        help: boolean;
+        feedback: string;
+        seed: number;
+      } | null;
+    } catch {
+      return null;
+    }
+  });
+  const [queue, setQueue] = useState<string[]>(saved?.queue || []),
+    [index, setIndex] = useState(saved?.index || 0),
+    [answer, setAnswer] = useState(saved?.answer || "");
+  const [help, setHelp] = useState(saved?.help || false),
+    [feedback, setFeedback] = useState(saved?.feedback || ""),
+    [busy, setBusy] = useState(false);
+  const p = profile.problems.find((v) => v.id === queue[index]);
+  const pool = profile.problems
+    .filter((v) => v.reason && v.stage < 4)
+    .sort((a, b) => a.due.localeCompare(b.due));
+  const routes = [
+    { name: "今日到期", items: pool.filter((v) => v.due <= localDay()) },
+    ...sections.map((name, i) => ({
+      name: name + "专项",
+      items: pool.filter(
+        (v) => nodes.find((n) => n.id === v.node)?.section === i,
+      ),
+    })),
+  ]
+    .filter((r) => r.items.length)
+    .slice(0, 3);
+  const [seed, setSeed] = useState(saved?.seed || 0);
+  useEffect(() => {
+    try {
+      if (queue.length)
+        localStorage.setItem(
+          sessionKey,
+          JSON.stringify({ queue, index, answer, help, feedback, seed }),
+        );
+      else localStorage.removeItem(sessionKey);
+    } catch {
+      /* The current session remains usable when storage is full. */
+    }
+  }, [queue, index, answer, help, feedback, seed, sessionKey]);
+  const ex = p && exerciseFor(p.node, seed);
+  function next() {
+    setFeedback("");
+    setAnswer("");
+    setHelp(false);
+    setIndex(index + 1);
+    setSeed(seed + 1);
+  }
+  async function finish(correct: boolean) {
+    if (!p || feedback || busy) return;
+    setBusy(true);
+    try {
+      await record(p.id, {
+        day: localDay(),
+        result: correct ? (help ? "hint" : "pass") : "miss",
+        variant: !!ex,
+      });
+      setFeedback(
+        correct
+          ? help
+            ? "已记录提示后通过，明天再试。"
+            : "已记录独立完成。"
+          : "已记录本次困难，明天再试。" +
+              (ex ? " 参考答案：" + ex.answer : ""),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <header className="pagehead">
+        <div>
+          <small className="eyebrow">REVIEW ROUTES</small>
+          <h1>复习路线</h1>
+        </div>
+      </header>
+      {!queue.length ? (
+        <>
+          <p className="intro">按到期时间或知识领域，选择本次练习。</p>
+          <div className="routes">
+            {routes.map((r) => (
+              <button
+                className="route-card"
+                key={r.name}
+                onClick={() => {
+                  setQueue(r.items.map((v) => v.id));
+                  setIndex(0);
+                  setSeed(r.items[0].events.length);
+                }}
+              >
+                <RouteIcon />
+                <h2>{r.name}</h2>
+                <p>
+                  {r.items.length} 个问题 · 约 {r.items.length * 3} 分钟
+                </p>
+                <span>
+                  开始复习 <ArrowRight />
+                </span>
+              </button>
+            ))}
+          </div>
+          {!routes.length && (
+            <p className="empty">
+              暂无待巩固问题。确认错因后，相关题目会出现在这里。
+            </p>
+          )}
+        </>
+      ) : !p ? (
+        <section className="paper">
+          <Check />
+          <h2>本条路线已完成</h2>
+          <p>本次练习结果已写入个人记录。</p>
+          <button onClick={() => setQueue([])}>返回路线</button>
+        </section>
+      ) : (
+        <section className="paper exercise">
+          <small className="eyebrow">
+            {index + 1} / {queue.length} · {ex ? "原创变式" : "原题自评"}
+          </small>
+          <button
+            className="end-route"
+            disabled={busy}
+            onClick={() => {
+              setQueue([]);
+              setAnswer("");
+              setFeedback("");
+              setHelp(false);
+            }}
+          >
+            结束本次路线
+          </button>
+          <h2>{ex?.prompt || p.title}</h2>
+          <label>
+            我的答案
+            <input
+              value={answer}
+              disabled={!!feedback || busy}
+              onChange={(e) => setAnswer(e.target.value)}
+            />
+          </label>
+          {!feedback && (
+            <>
+              <button
+                className="plain"
+                onClick={() => setHelp(true)}
+                disabled={busy}
+              >
+                查看方法提示
+              </button>
+              {help && (
+                <p className="hint">
+                  <CornerDownRight />
+                  {p.method || ex?.hint || p.reason}
+                </p>
+              )}
+              {ex ? (
+                <button
+                  className="primary"
+                  disabled={!answer.trim() || busy}
+                  onClick={() =>
+                    finish(
+                      normalizeAnswer(answer) === normalizeAnswer(ex.answer),
+                    )
+                  }
+                >
+                  核对答案
+                </button>
+              ) : (
+                <div className="actions">
+                  <button
+                    disabled={!answer.trim() || busy}
+                    onClick={() => finish(true)}
+                  >
+                    自评掌握
+                  </button>
+                  <button disabled={busy} onClick={() => finish(false)}>
+                    还需练习
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {feedback && (
+            <>
+              <p role="status">{feedback}</p>
+              <button className="primary" onClick={next}>
+                {index + 1 === queue.length ? "完成路线" : "下一题"}
+                <ArrowRight />
+              </button>
+            </>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

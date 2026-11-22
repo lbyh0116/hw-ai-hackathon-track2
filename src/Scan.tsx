@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from "react";
+import { FileImage, ImagePlus, ScanLine, Upload, X } from "lucide-react";
+import { demo as baseDemo, nodes } from "./catalog";
+import CropImage from "./CropImage";
+const demo: Draft = {
+  ...baseDemo,
+  title: "求函数 g(x) = log₂(x − 4) 的定义域。",
+  steps: "x − 4 ≥ 0，因此 x ≥ 4。",
+};
+import type { Draft } from "./domain";
+export type Capture = Draft & { image?: string; digest?: string };
+const empty: Draft = {
+  title: "",
+  steps: "",
+  reason: "",
+  method: "",
+  node: "F3",
+};
+function dataURL(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(Error("图片读取失败"));
+    r.readAsDataURL(file);
+  });
+}
+export default function Scan({
+  save,
+}: {
+  save: (d: Capture) => Promise<void>;
+}) {
+  const [image, setImage] = useState(""),
+    [digest, setDigest] = useState(""),
+    [sample, setSample] = useState(false);
+  const [draft, setDraft] = useState<Draft>({ ...empty }),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  const picker = useRef<HTMLInputElement>(null),
+    cancel = useRef<AbortController | null>(null),
+    ticket = useRef(0);
+  const editing = !!image || sample;
+  function reset() {
+    ticket.current++;
+    cancel.current?.abort();
+    setBusy(false);
+    setImage("");
+    setDigest("");
+    setDraft({ ...empty });
+    setSample(false);
+    setMessage("");
+  }
+  async function load(file: File) {
+    reset();
+    const current = ticket.current;
+    if (
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
+      file.size > 8 * 1024 * 1024
+    ) {
+      setMessage("请选择 8 MB 以内的 PNG、JPEG 或 WebP 图片。");
+      return;
+    }
+    try {
+      const [url, buf] = await Promise.all([dataURL(file), file.arrayBuffer()]);
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      if (current !== ticket.current) return;
+      setDigest(
+        Array.from(new Uint8Array(hash), (v) =>
+          v.toString(16).padStart(2, "0"),
+        ).join(""),
+      );
+      setImage(url);
+    } catch {
+      if (current === ticket.current) setMessage("无法读取图片，请重新选择。");
+    }
+  }
+  useEffect(() => {
+    function paste(e: ClipboardEvent) {
+      const f = e.clipboardData?.files[0];
+      if (f) {
+        e.preventDefault();
+        void load(f);
+      }
+    }
+    window.addEventListener("paste", paste);
+    return () => {
+      ticket.current++;
+      window.removeEventListener("paste", paste);
+      cancel.current?.abort();
+    };
+  }, []);
+  async function analyze() {
+    const api = window.traceAnalysis;
+    if (!api) return;
+    const controller = new AbortController();
+    cancel.current = controller;
+    const current = ticket.current;
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await api.analyze({ image, nodes }, controller.signal);
+      if (current !== ticket.current) return;
+      if (
+        !nodes.some((n) => n.id === result.node) ||
+        (["title", "steps", "reason", "method"] as const).some(
+          (k) => typeof result[k] !== "string",
+        )
+      )
+        throw Error();
+      setDraft(result);
+      setMessage("请对照原图核对建议，再确认归档。");
+    } catch {
+      if (current === ticket.current)
+        setMessage("分析未完成，可重试或手动录入。");
+    } finally {
+      if (current === ticket.current) setBusy(false);
+    }
+  }
+  return (
+    <>
+      <header className="pagehead">
+        <div>
+          <small className="eyebrow">IMAGE INTAKE</small>
+          <h1>扫描工作台</h1>
+        </div>
+      </header>
+      <input
+        hidden
+        ref={picker}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void load(f);
+          e.target.value = "";
+        }}
+      />
+      <section className="scan-grid">
+        <div
+          className="scan-source"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files[0]) void load(e.dataTransfer.files[0]);
+          }}
+        >
+          <div className="panelbar">
+            <span>
+              <FileImage /> 题目原稿
+            </span>
+            {editing && (
+              <button aria-label="更换图片" onClick={reset}>
+                <X />
+              </button>
+            )}
+          </div>
+          {!editing ? (
+            <div className="dropzone">
+              <ImagePlus size={52} />
+              <h2>放入一道错题</h2>
+              <p>拖入图片，或用 Ctrl + V 粘贴截图</p>
+              <button
+                className="primary"
+                onClick={() => picker.current?.click()}
+              >
+                <Upload /> 选择图片
+              </button>
+              <button
+                className="subtle"
+                onClick={() => {
+                  reset();
+                  setSample(true);
+                  setDraft({ ...demo });
+                }}
+              >
+                体验内置样题
+              </button>
+            </div>
+          ) : image ? (
+            <CropImage
+              src={image}
+              onCrop={async (url) => {
+                const current = ++ticket.current;
+                cancel.current?.abort();
+                setBusy(true);
+                try {
+                  const hash = await crypto.subtle.digest(
+                    "SHA-256",
+                    new TextEncoder().encode(url),
+                  );
+                  if (current !== ticket.current) return;
+                  setImage(url);
+                  setDigest(
+                    Array.from(new Uint8Array(hash), (v) =>
+                      v.toString(16).padStart(2, "0"),
+                    ).join(""),
+                  );
+                  setDraft({ ...empty });
+                  setMessage("已裁剪，请核对选区并录入题目。");
+                } finally {
+                  if (current === ticket.current) setBusy(false);
+                }
+              }}
+            />
+          ) : (
+            <div className="sample-paper">
+              <small>原创样题 · 演示稿</small>
+              <h2>对数函数</h2>
+              <p>{demo.title}</p>
+              <hr />
+              <p>{demo.steps}</p>
+            </div>
+          )}
+        </div>
+        <form
+          className="paper"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!draft.title.trim() || busy) return;
+            setBusy(true);
+            try {
+              await save({
+                ...draft,
+                image: image || undefined,
+                digest: digest || (sample ? "builtin-log-linear" : undefined),
+              });
+            } catch (err) {
+              setMessage(err instanceof Error ? err.message : "保存失败");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <small className="eyebrow">EVIDENCE SHEET</small>
+          <h2>图文校对</h2>
+          <p>
+            {sample
+              ? "内置示例，可修改后归档。"
+              : window.traceAnalysis
+                ? "可发送当前图片分析，返回后请核对。"
+                : "本地手动模式 · 可录入题干、步骤与判断。"}
+          </p>
+          {image && window.traceAnalysis && (
+            <button type="button" disabled={busy} onClick={analyze}>
+              发送当前图片并分析
+            </button>
+          )}
+          <fieldset disabled={!editing || busy}>
+            {(
+              [
+                ["title", "题干"],
+                ["steps", "我的解题步骤（选填）"],
+                ["reason", "确认的错因（选填）"],
+                ["method", "方法卡（选填）"],
+              ] as const
+            ).map(([k, title]) => (
+              <label key={k}>
+                {title}
+                <textarea
+                  rows={k === "title" ? 2 : 1}
+                  required={k === "title"}
+                  value={draft[k]}
+                  onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                />
+              </label>
+            ))}
+            <label>
+              归档节点
+              <select
+                value={draft.node}
+                onChange={(e) => setDraft({ ...draft, node: e.target.value })}
+              >
+                {nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.id} · {n.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="primary" disabled={!draft.title.trim()}>
+              <ScanLine /> {busy ? "处理中…" : "确认归档"}
+            </button>
+          </fieldset>
+        </form>
+      </section>
+      {message && (
+        <p role="status" className="notice">
+          {message}
+        </p>
+      )}
+    </>
+  );
+}
