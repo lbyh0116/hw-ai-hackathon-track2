@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SolverRings } from "./SolverRings";
 import { nodes, sections } from "./catalog";
 import { Plus, Minus, Focus } from "./PixelIcons";
 
@@ -148,27 +149,10 @@ export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
                           stroke={ink}
                           strokeOpacity=".5"
                         />
-                        <circle
-                          className="solver-outer"
-                          r="17"
-                          fill="none"
-                          stroke={ink}
-                          strokeWidth="3"
-                          strokeDasharray="12 3"
-                        />
-                        <circle
-                          className="solver-inner"
-                          r="12"
-                          fill="none"
-                          stroke={amount ? "#9192ff" : "#343637"}
-                          strokeDasharray="9 4"
-                        />
-                        <circle
-                          className="focus-ring"
-                          r="25"
-                          fill="none"
-                          stroke={active ? "#afb0ff" : "transparent"}
-                          strokeDasharray="17 8"
+                        <SolverRings
+                          active={active}
+                          hasIssues={amount > 0}
+                          ink={ink}
                         />
                         <text
                           textAnchor="middle"

@@ -1709,10 +1709,7 @@ label:has(:focus-visible):before {
     13px "Microsoft YaHei UI",
     sans-serif;
 }
-.solver-node:focus-visible .focus-ring {
-  stroke: #bbbcff;
-  stroke-width: 2;
-}
+
 .ring-count,
 .skill-id {
   font:
@@ -1734,37 +1731,70 @@ label:has(:focus-visible):before {
   -webkit-text-stroke: 1.4px #15161a;
   color: transparent;
 }
-.solver-node[data-issues="true"] {
-  --outer-period: 28s;
-  --inner-period: 19s;
+
+.solver-node .focus-ring {
+  opacity: 0;
+  transition: opacity 280ms ease-out;
 }
-.solver-node[data-issues="true"][aria-pressed="true"] {
-  --outer-period: 9s;
-  --inner-period: 6s;
+.solver-node[aria-pressed="true"] .focus-ring {
+  opacity: 1;
 }
-.solver-node[data-issues="true"][aria-pressed="true"] .focus-ring {
-  stroke: #aaa0ff;
-  stroke-width: 3.5px;
-  stroke-linecap: butt;
-  stroke-dasharray: 24 8;
+.solver-node:focus-visible[aria-pressed="false"] .focus-ring {
+  opacity: 0.45;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .solver-node[data-issues="true"] .solver-outer {
-    animation: solver-orbit var(--outer-period) linear infinite;
+@media (prefers-reduced-motion: reduce) {
+  .solver-node .focus-ring {
+    transition: none;
   }
-  .solver-node[data-issues="true"] .solver-inner {
-    animation: solver-orbit var(--inner-period) linear infinite reverse;
+}
+.button-cut .cut-corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: solid #caff00;
+  filter: drop-shadow(1px 1px #27224c);
+  animation: cut-corner-land 340ms both;
+}
+.cut-corner:nth-last-child(4) {
+  left: -2px;
+  top: -2px;
+  border-width: 3px 0 0 3px;
+  --dx: -11px;
+  --dy: -11px;
+}
+.cut-corner:nth-last-child(3) {
+  right: -2px;
+  top: -2px;
+  border-width: 3px 3px 0 0;
+  --dx: 11px;
+  --dy: -11px;
+}
+.cut-corner:nth-last-child(2) {
+  left: -2px;
+  bottom: -2px;
+  border-width: 0 0 3px 3px;
+  --dx: -11px;
+  --dy: 11px;
+}
+.cut-corner:last-child {
+  right: -2px;
+  bottom: -2px;
+  border-width: 0 3px 3px 0;
+  --dx: 11px;
+  --dy: 11px;
+}
+@keyframes cut-corner-land {
+  0% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0.42;
   }
-  .solver-node[data-issues="true"][aria-pressed="true"] .focus-ring {
-    animation: solver-orbit 12s linear infinite reverse;
+  45%,
+  72% {
+    transform: translate(0, 0);
+    opacity: 1;
   }
-  .solver-node circle {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  @keyframes solver-orbit {
-    to {
-      transform: rotate(360deg);
-    }
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
   }
 }

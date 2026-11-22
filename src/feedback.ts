@@ -121,6 +121,11 @@ export function useButtonFeedback() {
         );
         band.style.opacity = "0";
       }
+      for (let index = 0; index < 4; index++) {
+        const corner = document.createElement("span");
+        corner.className = "cut-corner";
+        layer.append(corner);
+      }
       document.querySelector(".button-cut")?.remove();
       document.body.append(layer);
       window.setTimeout(() => layer.remove(), cutDuration);
