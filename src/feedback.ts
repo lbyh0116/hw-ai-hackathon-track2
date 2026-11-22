@@ -45,41 +45,66 @@ export function useButtonFeedback() {
         height: "100%",
         transform: "none",
       });
-      for (let i = 0; i < 12; i++) {
+      const iconOnly = !target.textContent?.trim();
+      const edge = document.createElement("div");
+      Object.assign(edge.style, {
+        position: "absolute",
+        inset: "0",
+        background: "#caff00",
+        transformOrigin: horizontal ? "left center" : "center top",
+      });
+      layer.className = "button-cut";
+      layer.append(edge);
+      const scale = horizontal ? "scaleX" : "scaleY";
+      edge.animate(
+        [
+          { transform: scale + "(0)", opacity: 0.8 },
+          { transform: scale + "(.48)", opacity: 0.8, offset: 20 / 130 },
+          { transform: scale + "(1)", opacity: 0.09, offset: 75 / 130 },
+          { transform: scale + "(1)", opacity: 0 },
+        ],
+        { duration: 130, fill: "both" },
+      );
+      const bands = iconOnly
+        ? [[39, 39, 2]]
+        : [
+            [30, 49, 4],
+            [65, 28, -2],
+          ];
+      for (const [start, end, shift] of bands) {
         const band = replica.cloneNode(true) as HTMLElement;
-        const start = (i * 100) / 12,
-          end = 100 - ((i + 1) * 100) / 12;
-        const length = 10 + Math.random() * 55;
-        const crop = (tail: number) =>
-          horizontal
-            ? "inset(" + start + "% " + tail + "% " + end + "% 0)"
-            : "inset(0 " + end + "% " + tail + "% " + start + "%)";
-        const shift = (Math.random() - 0.5) * 18;
-        const delta = horizontal
+        band.style.clipPath = horizontal
+          ? "inset(" + start + "% 0 " + end + "% 0)"
+          : "inset(0 " + end + "% 0 " + start + "%)";
+        band.style.textShadow = horizontal
+          ? "-2px 0 #867fff"
+          : "0 -2px #867fff";
+        band.style.filter =
+          "drop-shadow(" + (horizontal ? "-1px 0" : "0 -1px") + " #867fff)";
+        if (target.classList.contains("channel-tab")) {
+          const label = band.querySelector("span");
+          if (label) {
+            label.style.webkitTextStroke = "1px #7778ee";
+            label.style.color = "transparent";
+          }
+        }
+        layer.append(band);
+        const displacement = horizontal
           ? "translateX(" + shift + "px)"
           : "translateY(" + shift + "px)";
-        band.style.filter =
-          i % 3 === 0
-            ? "invert(1) hue-rotate(60deg)"
-            : "hue-rotate(" + i * 25 + "deg)";
-        layer.append(band);
         band.animate(
           [
-            { clipPath: crop(100), opacity: 0 },
-            {
-              clipPath: crop(length),
-              transform: delta,
-              opacity: 1,
-              offset: 0.36,
-            },
-            { clipPath: crop(0), transform: delta, opacity: 0.85, offset: 0.7 },
-            { clipPath: crop(0), transform: "none", opacity: 0 },
+            { opacity: 1, transform: displacement },
+            { opacity: 0.8, transform: displacement, offset: 0.65 },
+            { opacity: 0, transform: "none" },
           ],
-          { duration: 240 + (i % 4) * 18, easing: "steps(6)", fill: "both" },
+          { duration: 55, delay: 20, easing: "steps(2)", fill: "none" },
         );
+        band.style.opacity = "0";
       }
+      document.querySelector(".button-cut")?.remove();
       document.body.append(layer);
-      window.setTimeout(() => layer.remove(), 350);
+      window.setTimeout(() => layer.remove(), 130);
     }
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
