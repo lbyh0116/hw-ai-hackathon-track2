@@ -528,24 +528,28 @@ function App() {
               >
                 <label>
                   新档案名称
-                  <input
-                    autoFocus
-                    maxLength={24}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
+                  <span className="field-frame">
+                    <input
+                      autoFocus
+                      maxLength={24}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </span>
                 </label>
                 <label>
                   学习阶段
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                  >
-                    {["高一", "高二", "高三"].map((g) => (
-                      <option key={g}>{g}</option>
-                    ))}
-                  </select>
+                  <span className="field-frame">
+                    <select
+                      value={grade}
+                      onChange={(e) => setGrade(e.target.value)}
+                    >
+                      {["高一", "高二", "高三"].map((g) => (
+                        <option key={g}>{g}</option>
+                      ))}
+                    </select>
+                  </span>
                 </label>
                 <p className="muted">当前科目包：高中数学</p>
                 <button className="primary">

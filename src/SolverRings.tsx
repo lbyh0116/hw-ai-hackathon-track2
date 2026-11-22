@@ -83,7 +83,7 @@ export function SolverRings({
         fill="none"
         stroke={hasIssues ? "#aaa0ff" : "#afb0ff"}
         strokeWidth={hasIssues ? 5.5 : 1}
-        strokeDasharray={hasIssues ? "24 8" : "17 8"}
+        strokeDasharray={hasIssues ? "27 5" : "17 8"}
         strokeLinecap="butt"
       />
     </>

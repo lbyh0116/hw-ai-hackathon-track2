@@ -1063,9 +1063,6 @@ nav button:not(.active):hover {
 .method:focus-within {
   background: #181827;
 }
-.search:focus-within {
-  border-color: #63edff;
-}
 .paper {
   border-top: 5px solid #63edff;
 }
@@ -1556,38 +1553,6 @@ nav button:not(.active):hover {
     opacity: 0;
   }
 }
-label:has(input:not([type="file"])),
-label:has(textarea),
-label:has(select) {
-  position: relative;
-}
-label:has(input:not([type="file"])):after,
-label:has(textarea):after,
-label:has(select):after {
-  content: "";
-  position: absolute;
-  right: 8px;
-  bottom: 7px;
-  width: 5px;
-  height: 5px;
-  background: #92978a;
-  pointer-events: none;
-}
-label:focus-within:after {
-  background: #beff00 !important;
-  outline: 2px solid #212518;
-  box-shadow: 0 0 7px #aeff00;
-}
-input:focus,
-textarea:focus,
-select:focus {
-  outline: 2px solid #777cff;
-  outline-offset: 1px;
-  border-color: #777cff !important;
-  box-shadow:
-    inset 4px 0 #7a79ff,
-    inset -3px -2px #899600;
-}
 .week-activity {
   margin: auto 8px auto 18px;
   min-width: 68px;
@@ -1677,17 +1642,6 @@ select:focus {
   .archive-desk {
     grid-template-columns: 1fr;
   }
-}
-label:has(:focus-visible):before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 10px;
-  height: 10px;
-  border-left: 4px solid #8d97ff;
-  border-bottom: 4px solid #8d97ff;
-  pointer-events: none;
 }
 .skill-map {
   touch-action: none;
@@ -1797,4 +1751,40 @@ label:has(:focus-visible):before {
     transform: translate(0, 0);
     opacity: 0;
   }
+}
+
+.field-frame,
+.search {
+  position: relative;
+}
+.field-frame {
+  display: grid;
+  min-width: 0;
+}
+.field-frame > :is(input, textarea, select):focus {
+  border-block-color: var(--lime);
+  outline: none;
+}
+.search:focus-within {
+  border-block-color: var(--lime);
+}
+.search input:focus {
+  outline: none;
+}
+:is(.field-frame, .search):focus-within::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --bar: linear-gradient(var(--lime), var(--lime));
+  background:
+    var(--bar) top left/9px 3px,
+    var(--bar) top left/3px 9px,
+    var(--bar) top right/9px 3px,
+    var(--bar) top right/3px 9px,
+    var(--bar) bottom left/9px 3px,
+    var(--bar) bottom left/3px 9px,
+    var(--bar) bottom right/9px 3px,
+    var(--bar) bottom right/3px 9px;
+  background-repeat: no-repeat;
 }

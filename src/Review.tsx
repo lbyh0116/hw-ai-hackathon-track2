@@ -158,11 +158,13 @@ export default function Review({
           <h2>{ex?.prompt || p.title}</h2>
           <label>
             我的答案
-            <input
-              value={answer}
-              disabled={!!feedback || busy}
-              onChange={(e) => setAnswer(e.target.value)}
-            />
+            <span className="field-frame">
+              <input
+                value={answer}
+                disabled={!!feedback || busy}
+                onChange={(e) => setAnswer(e.target.value)}
+              />
+            </span>
           </label>
           {!feedback && (
             <>

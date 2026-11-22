@@ -255,26 +255,32 @@ export default function Scan({
             ).map(([k, title]) => (
               <label key={k}>
                 {title}
-                <textarea
-                  rows={k === "title" ? 2 : 1}
-                  required={k === "title"}
-                  value={draft[k]}
-                  onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
-                />
+                <span className="field-frame">
+                  <textarea
+                    rows={k === "title" ? 2 : 1}
+                    required={k === "title"}
+                    value={draft[k]}
+                    onChange={(e) =>
+                      setDraft({ ...draft, [k]: e.target.value })
+                    }
+                  />
+                </span>
               </label>
             ))}
             <label>
               归档节点
-              <select
-                value={draft.node}
-                onChange={(e) => setDraft({ ...draft, node: e.target.value })}
-              >
-                {nodes.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.id} · {n.name}
-                  </option>
-                ))}
-              </select>
+              <span className="field-frame">
+                <select
+                  value={draft.node}
+                  onChange={(e) => setDraft({ ...draft, node: e.target.value })}
+                >
+                  {nodes.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n.id} · {n.name}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </label>
             <button className="primary" disabled={!draft.title.trim()}>
               <ScanLine /> {busy ? "处理中…" : "确认归档"}
