@@ -39,6 +39,12 @@ npm run desktop
 
 关闭 TRACE 后可用同一个程序和 `--clear-deepseek` 清除凭据。密钥输入仅用于配置命令。请勿将密钥放入命令行参数、前端配置或 Git。
 
+## 本地档案
+
+桌面首次打开时从当前应用数据目录里的 IndexedDB 读取 v1 档案。在同一事务中导入档案、题目与按原顺序保存的复习事件，再记录迁移完成。活跃档案、原有 ID、旧图片摘要和原图字节均会保留。失败后下次启动可重试。原 IndexedDB 记录保留作恢复副本，已迁移的后续修改写入 SQLite。
+
+每个桌面应用数据目录包含 `workspace.sqlite` 和 `images/`。数据库按相对文件名引用图片，文件名由图片字节的 SHA-256 生成。备份时先关闭 TRACE，然后保留整个应用数据目录，复习草稿也在其中。浏览器预览仍使用自身的 IndexedDB。
+
 ## 分析流程
 
 在扫描工作台导入一张图，框选并应用裁剪，确认图中已去掉姓名等个人信息，再点「同意发送裁剪图给 DeepSeek 并分析」。每次发送或重试都需要点此按钮。按钮仅在桌面端可读取已配置凭据后出现。返回的题干、步骤、错因、方法和归档节点均可编辑。模糊字用「[辨不清]」表示，缺少清楚的书写过程时错因和方法留空。保存仍需点「确认归档」。
@@ -52,6 +58,7 @@ npm test
 npm run build
 npm run test:desktop
 node tests/ocr-smoke.mjs
+node tests/migration-smoke.mjs
 ```
 
-OCR 回归使用自制数学题夹具和注入的模拟传输。单测与 Electron 测试均无需 API Key。
+OCR 回归使用六张[原创合成题图](../tests/fixtures/README.md)和注入的模拟传输。单测与 Electron 测试均无需 API Key。

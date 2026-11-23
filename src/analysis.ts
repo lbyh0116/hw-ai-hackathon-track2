@@ -1,10 +1,13 @@
-import type { AnalysisService, Draft } from "./domain";
+import type { AnalysisService, Draft, Workspace } from "./domain";
 
 type AnalysisReply = { ok: true; draft: Draft } | { ok: false; code: string };
 export interface DesktopBridge {
   analysisAvailable(): Promise<boolean>;
   startAnalysis(id: string, payload: { image: string; consent: true }): Promise<AnalysisReply>;
   cancelAnalysis(id: string): void;
+  loadWorkspace(): Promise<{ initialized: boolean; workspace: Workspace | null }>;
+  initializeWorkspace(value: Workspace | null): Promise<Workspace | null>;
+  saveWorkspace(value: Workspace): Promise<void>;
 }
 
 declare global {

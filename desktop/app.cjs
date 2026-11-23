@@ -3,6 +3,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { createAnalysis } = require("./analysis.cjs");
 const { configureKey, loadKey } = require("./credentials.cjs");
+const { openWorkspace } = require("./workspace.cjs");
 const entry = path.join(__dirname, "../dist/index.html");
 const entryUrl = pathToFileURL(entry).href;
 
@@ -27,6 +28,7 @@ function startDesktop(analysisOptions = {}) {
   }
   let win;
   let analysis;
+  let workspace;
   function trusted(event) {
     return win && !win.isDestroyed() && event.sender === win.webContents &&
       event.senderFrame === win.webContents.mainFrame && event.senderFrame?.url === entryUrl;
@@ -86,11 +88,27 @@ function startDesktop(analysisOptions = {}) {
       if (trusted(event) && typeof id === "string") analysis.cancel(id);
     });
 
+    function handleWorkspace(channel, action) {
+      ipcMain.handle("trace:workspace:" + channel, (event, value) => {
+        if (!trusted(event)) throw Error("本地档案请求无效。");
+        try {
+          workspace ??= openWorkspace(directory);
+          return workspace[action](value);
+        } catch {
+          throw Error("本地档案操作失败，请检查存储空间和档案文件。");
+        }
+      });
+    }
+    handleWorkspace("load", "load");
+    handleWorkspace("initialize", "initialize");
+    handleWorkspace("save", "save");
+
     openWindow();
     app.on("activate", () => {
       if (!win) openWindow();
     });
   });
+  app.on("before-quit", () => workspace?.close());
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });

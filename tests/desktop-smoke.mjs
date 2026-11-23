@@ -1,6 +1,6 @@
 import { _electron as electron } from "playwright";
 import { strict as assert } from "node:assert";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 const temp = await mkdtemp(path.join(tmpdir(), "trace-smoke-"));
@@ -15,6 +15,24 @@ async function launch() {
   await p.getByRole("heading", { name: "知识地图" }).waitFor();
   return { app, p };
 }
+async function importAndCrop(p, png) {
+  await p.locator("input[type=file]").setInputFiles({
+    name: "math.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  const preview = p.getByAltText("待校对的错题原图");
+  await preview.waitFor();
+  await p.getByRole("button", { name: "框选题目" }).click();
+  const bounds = await preview.boundingBox();
+  await p.mouse.move(bounds.x + 3, bounds.y + 3);
+  await p.mouse.down();
+  await p.mouse.move(bounds.x + bounds.width - 3, bounds.y + bounds.height - 3);
+  await p.mouse.up();
+  await p.getByRole("button", { name: "应用选区" }).click();
+  await p.getByRole("status").filter({ hasText: "已裁剪" }).waitFor();
+}
+
 let { app, p } = await launch();
 try {
   await p.getByRole("button", { name: "演示档案" }).click();
@@ -33,27 +51,29 @@ try {
     ctx.fillText("log(x - 4)", 20, 70);
     return c.toDataURL().split(",")[1];
   });
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "math.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(png, "base64"),
-    });
-  await p.getByAltText("待校对的错题原图").waitFor();
-  await p.getByRole("button", { name: "框选题目" }).click();
-  const bounds = await p.getByAltText("待校对的错题原图").boundingBox();
-  await p.mouse.move(bounds.x + 3, bounds.y + 3);
-  await p.mouse.down();
-  await p.mouse.move(bounds.x + bounds.width - 3, bounds.y + bounds.height - 3);
-  await p.mouse.up();
-  await p.getByRole("button", { name: "应用选区" }).click();
-  await p.getByRole("status").filter({ hasText: "已裁剪" }).waitFor();
+  await importAndCrop(p, png);
+  assert.equal(await p.evaluate(() => window.traceDesktop.analysisAvailable()), false);
   await p.getByLabel("题干", { exact: true }).fill("测试题 log(x − 4)");
   await p.getByLabel("确认的错因（选填）").fill("遗漏严格边界");
   await p.getByLabel("方法卡（选填）").fill("先写出正真数条件");
   await p.getByRole("button", { name: "确认归档" }).click();
   await p.getByRole("heading", { name: "知识地图" }).waitFor();
+  await p.getByRole("button", { name: "导入错题" }).click();
+  await importAndCrop(p, png);
+  await p.getByLabel("题干", { exact: true }).fill("同档案重复图");
+  await p.getByRole("button", { name: "确认归档" }).click();
+  await p.locator(".notice").filter({ hasText: "已经归档" }).waitFor();
+
+  await p.getByRole("button", { name: "验收档案" }).click();
+  await p.getByLabel("新档案名称").fill("隔离档案");
+  await p.getByRole("button", { name: "创建档案" }).click();
+  await p.getByRole("button", { name: "导入错题" }).click();
+  await importAndCrop(p, png);
+  await p.getByLabel("题干", { exact: true }).fill("其他档案同一张图");
+  await p.getByRole("button", { name: "确认归档" }).click();
+  await p.getByRole("heading", { name: "知识地图" }).waitFor();
+  await p.getByRole("button", { name: "隔离档案" }).click();
+  await p.getByRole("dialog", { name: "学习档案" }).getByRole("button", { name: /验收档案/ }).click();
   await p.getByRole("button", { name: "个人知识库", exact: true }).click();
   await p.getByRole("heading", { name: "先写出正真数条件" }).waitFor();
   await p.getByRole("button", { name: /来源/ }).click();
@@ -82,8 +102,9 @@ try {
   await p.getByText(/复习记录 · 1/).waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Desktop verified: profile, image, archive, method source, variant, restart and review history.",
+    "Desktop verified: offline profile, image, duplicate prevention, profile isolation, method source, variant, restart and review history.",
   );
 } finally {
   await app.close();
+  await rm(temp, { recursive: true, force: true });
 }

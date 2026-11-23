@@ -209,7 +209,9 @@ export default function Scan({
                 try {
                   const hash = await crypto.subtle.digest(
                     "SHA-256",
-                    new TextEncoder().encode(url),
+                    Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (ch) =>
+                      ch.charCodeAt(0),
+                    ),
                   );
                   if (current !== ticket.current) return;
                   setImage(url);

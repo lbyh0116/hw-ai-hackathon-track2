@@ -119,7 +119,9 @@ function App() {
   }
   async function archive(d: Capture) {
     await updateProblems((items) => {
-      if (d.digest && items.some((p) => p.digest === d.digest))
+      if (items.some((p) =>
+        (d.digest && p.digest === d.digest) || (d.image && p.image === d.image),
+      ))
         throw Error("这张图已经归档，请在错题库查看。");
       return [
         {

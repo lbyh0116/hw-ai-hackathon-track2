@@ -18,14 +18,14 @@ npm run desktop
 
 ## 开发交接
 
-从 main 的最新提交开始。桌面前端已跑通本地归档与复习。下一项是 [Issue #3](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/3)：按后端交接说明，用一张原创手写数学题打通 DeepSeek OCR → 可编辑草稿。真实联调需要本机配置 API Key。
+桌面 OCR 对应 [Issue #3](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/3)。用户可逐张确认发送裁剪图，并编辑返回的草稿。安装、凭据配置和验证见[后端启动与验收](docs/backend-run.md)。
 
 改地图看 src/SkillMap.tsx；按钮残影看 src/feedback.ts；数据契约看 src/domain.ts；图片校对入口看 src/Scan.tsx。Windows 程序从源码构建，桌面验收命令见下方。
 
-已选 A：Electron、React、TypeScript、Motion、SVG、KaTeX；前端阶段用 IndexedDB 保存档案与图片。DeepSeek 和正式 SQLite 存储由后端接入。当前代码的手动录入与示例模式完全离线运行。
+已选 A：Electron、React、TypeScript、Motion、SVG、KaTeX；桌面档案保存于应用目录内的 SQLite 与图片文件，首次启动迁移已有 IndexedDB 档案。浏览器预览继续使用 IndexedDB。当前代码的手动录入与示例模式完全离线运行。
 
 - [产品计划与比赛节奏](docs/product-plan.md)
 - [后端接入与验收](docs/backend-handoff.md)
 - [协作任务](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues)
 
-`npm test` 验证间隔复习规则；`npm run test:desktop` 在临时档案执行 Electron 端到端测试，包括实际图片导入、裁剪、归档、双库回查、练习及重启回读。
+`npm test` 验证间隔复习规则、OCR 响应校验及 SQLite 迁移；`npm run test:desktop` 在临时档案执行 Electron 端到端测试，包括实际图片导入、裁剪、归档、双库回查、练习及重启回读。
