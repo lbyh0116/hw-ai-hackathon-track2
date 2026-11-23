@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
 import { demo as baseDemo, nodes } from "./catalog";
 import CropImage from "./CropImage";
+import { loadAnalysis } from "./analysis";
 const demo: Draft = {
   ...baseDemo,
   title: "求函数 g(x) = log₂(x − 4) 的定义域。",
@@ -31,7 +32,10 @@ export default function Scan({
 }) {
   const [image, setImage] = useState(""),
     [digest, setDigest] = useState(""),
-    [sample, setSample] = useState(false);
+    [sample, setSample] = useState(false),
+    [cropped, setCropped] = useState(false);
+  const [api, setApi] = useState(window.traceAnalysis);
+  const [analyzing, setAnalyzing] = useState(false);
   const [draft, setDraft] = useState<Draft>({ ...empty }),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -42,11 +46,14 @@ export default function Scan({
   function reset() {
     ticket.current++;
     cancel.current?.abort();
+    cancel.current = null;
     setBusy(false);
     setImage("");
     setDigest("");
     setDraft({ ...empty });
     setSample(false);
+    setCropped(false);
+    setAnalyzing(false);
     setMessage("");
   }
   async function load(file: File) {
@@ -81,38 +88,53 @@ export default function Scan({
         void load(f);
       }
     }
+    let mounted = true;
+    if (!window.traceAnalysis) {
+      void loadAnalysis().then((service) => {
+        if (mounted) setApi(service);
+      }).catch(() => { /* Keep the local editor available. */ });
+    }
     window.addEventListener("paste", paste);
     return () => {
+      mounted = false;
       ticket.current++;
       window.removeEventListener("paste", paste);
       cancel.current?.abort();
     };
   }, []);
   async function analyze() {
-    const api = window.traceAnalysis;
-    if (!api) return;
+    if (!api || !cropped || busy || cancel.current) return;
     const controller = new AbortController();
     cancel.current = controller;
     const current = ticket.current;
     setBusy(true);
+    setAnalyzing(true);
     setMessage("");
     try {
       const result = await api.analyze({ image, nodes }, controller.signal);
       if (current !== ticket.current) return;
+      controller.signal.throwIfAborted();
       if (
         !nodes.some((n) => n.id === result.node) ||
         (["title", "steps", "reason", "method"] as const).some(
           (k) => typeof result[k] !== "string",
         )
       )
-        throw Error();
+        throw Error("返回的草稿无法校验，可重试或手动录入。");
       setDraft(result);
       setMessage("请对照原图核对建议，再确认归档。");
-    } catch {
-      if (current === ticket.current)
-        setMessage("分析未完成，可重试或手动录入。");
+    } catch (err) {
+      if (current === ticket.current) {
+        setMessage(controller.signal.aborted
+          ? "已取消分析。可继续手动录入。"
+          : err instanceof Error ? err.message : "分析未完成，可重试或手动录入。");
+      }
     } finally {
-      if (current === ticket.current) setBusy(false);
+      if (cancel.current === controller) cancel.current = null;
+      if (current === ticket.current) {
+        setAnalyzing(false);
+        setBusy(false);
+      }
     }
   }
   return (
@@ -181,6 +203,8 @@ export default function Scan({
               onCrop={async (url) => {
                 const current = ++ticket.current;
                 cancel.current?.abort();
+                cancel.current = null;
+                setAnalyzing(false);
                 setBusy(true);
                 try {
                   const hash = await crypto.subtle.digest(
@@ -189,6 +213,7 @@ export default function Scan({
                   );
                   if (current !== ticket.current) return;
                   setImage(url);
+                  setCropped(true);
                   setDigest(
                     Array.from(new Uint8Array(hash), (v) =>
                       v.toString(16).padStart(2, "0"),
@@ -235,14 +260,22 @@ export default function Scan({
           <p>
             {sample
               ? "内置示例，可修改后归档。"
-              : window.traceAnalysis
-                ? "可发送当前图片分析，返回后请核对。"
+              : api
+                ? cropped
+                  ? "请核对左侧裁剪图并遮去姓名等个人信息。点击发送后，该裁剪图将发给 DeepSeek。"
+                  : "可手动录入，或先框选并应用裁剪，再选择是否发送给 DeepSeek。"
                 : "本地手动模式 · 可录入题干、步骤与判断。"}
           </p>
-          {image && window.traceAnalysis && (
-            <button type="button" disabled={busy} onClick={analyze}>
-              发送当前图片并分析
-            </button>
+          {cropped && api && (
+            analyzing ? (
+              <button type="button" onClick={() => cancel.current?.abort()}>
+                取消分析
+              </button>
+            ) : (
+              <button type="button" disabled={busy} onClick={analyze}>
+                同意发送裁剪图给 DeepSeek 并分析
+              </button>
+            )
           )}
           <fieldset disabled={!editing || busy}>
             {(
@@ -257,6 +290,7 @@ export default function Scan({
                 {title}
                 <span className="field-frame">
                   <textarea
+                    aria-label={title}
                     rows={k === "title" ? 2 : 1}
                     required={k === "title"}
                     value={draft[k]}

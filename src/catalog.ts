@@ -1,3 +1,4 @@
+import courseNodes from "../desktop/course-nodes.json";
 import {
   localDay,
   type CourseNode,
@@ -7,20 +8,7 @@ import {
 } from "./domain";
 export const sections = ["集合与逻辑", "函数与性质", "不等式"];
 export const colors = ["#aaaaff", "#c6ff00", "#e1e6d6"];
-export const nodes: CourseNode[] = [
-  ["A1", "集合表示", 0, 62, 114],
-  ["A2", "集合运算", 0, 183, 114],
-  ["A3", "充分条件", 0, 248, 73],
-  ["A4", "命题判断", 0, 370, 73],
-  ["F1", "函数表示", 1, 72, 240],
-  ["F2", "定义域", 1, 191, 196],
-  ["F3", "对数函数", 1, 322, 196],
-  ["F4", "函数图像", 1, 457, 141],
-  ["I1", "不等关系", 2, 118, 325],
-  ["I2", "区间端点", 2, 249, 302],
-  ["I3", "二次不等式", 2, 384, 264],
-  ["I4", "基本不等式", 2, 487, 264],
-].map(([id, name, section, x, y]) => ({
+export const nodes: CourseNode[] = courseNodes.map(([id, name, section, x, y]) => ({
   id: String(id),
   name: String(name),
   section: Number(section),

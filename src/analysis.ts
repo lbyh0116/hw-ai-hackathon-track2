@@ -1,0 +1,46 @@
+import type { AnalysisService, Draft } from "./domain";
+
+type AnalysisReply = { ok: true; draft: Draft } | { ok: false; code: string };
+export interface DesktopBridge {
+  analysisAvailable(): Promise<boolean>;
+  startAnalysis(id: string, payload: { image: string; consent: true }): Promise<AnalysisReply>;
+  cancelAnalysis(id: string): void;
+}
+
+declare global {
+  interface Window {
+    traceDesktop?: DesktopBridge;
+  }
+}
+
+const messages: Record<string, string> = {
+  invalid: "无法发送该裁剪图。请重新裁剪，确保 PNG 在 8 MB 以内。",
+  timeout: "DeepSeek 分析超时，可重试或手动录入。",
+  result: "DeepSeek 返回的草稿无法校验，可重试或手动录入。",
+  network: "DeepSeek 暂不可用，可重试或手动录入。",
+  unavailable: "DeepSeek 凭据不可用，仍可手动录入。",
+};
+
+export async function loadAnalysis(): Promise<AnalysisService | undefined> {
+  const bridge = window.traceDesktop;
+  if (!bridge || !(await bridge.analysisAvailable())) return;
+  return {
+    async analyze({ image, nodes }, signal) {
+      signal.throwIfAborted();
+      const id = crypto.randomUUID();
+      const cancel = () => bridge.cancelAnalysis(id);
+      signal.addEventListener("abort", cancel, { once: true });
+      try {
+        const reply = await bridge.startAnalysis(id, { image, consent: true });
+        signal.throwIfAborted();
+        if (!reply.ok) throw Error(messages[reply.code] ?? "分析未完成，可重试或手动录入。");
+        if (!nodes.some(({ id }) => id === reply.draft.node)) {
+          throw Error(messages.result);
+        }
+        return reply.draft;
+      } finally {
+        signal.removeEventListener("abort", cancel);
+      }
+    },
+  };
+}
