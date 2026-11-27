@@ -72,7 +72,7 @@ try {
   await status("请对照原图");
   assert.match(await steps.inputValue(), /辨不清/);
   assert.equal(await reason.inputValue(), "");
-  assert.equal(await method.inputValue(), "");
+  assert.match(await method.inputValue(), /分区间/);
   await cropFixture("no-work");
   await send.click();
   await status("请对照原图");

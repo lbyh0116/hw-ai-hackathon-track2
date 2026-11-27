@@ -13,7 +13,7 @@ const normal = {
 const sequence = [
   normal,
   { ...normal, node: "UNKNOWN" },
-  { ...normal, title: "解 x²−5x+6 > 0。", steps: "(x−2)(x−3) [辨不清] 0", node: "I3" },
+  { ...normal, title: "解 x²−5x+6 > 0。", steps: "(x−2)(x−3) [辨不清] 0", reason: "", method: "先找两个零点，再分区间判断乘积符号。", node: "I3" },
   { ...normal, title: "用区间表示 −3 < x ≤ 5。", steps: "", node: "I2" },
   { ...normal, title: "求 h(x)=log₂(x−6) 的定义域。", steps: "x−6 ≥ 0", node: "F3" },
   { ...normal, title: "求 log₂(x²−5x+6) 的定义域。", node: "F3" },

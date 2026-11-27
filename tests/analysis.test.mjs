@@ -43,7 +43,7 @@ test("expanded course accepts new topics and leaves unresolved classification wi
   assert.deepEqual(pending, { ok: true, draft: { ...draft, node: "M4", reason: "", method: "" } });
 });
 
-test("invalid or truncated output fails and uncertain evidence clears diagnosis", async () => {
+test("rejects invalid output and keeps a method when the student's steps are unreadable", async () => {
   for (const response of [
     reply({ ...draft, node: "X9" }), reply(draft, "length"),
     reply({ ...draft, steps: [] }), reply({ ...draft, title: " " }),
@@ -53,10 +53,21 @@ test("invalid or truncated output fails and uncertain evidence clears diagnosis"
   }
   for (const steps of ["", "[辨不清]"]) {
     assert.deepEqual((await run(fixture(() => reply({ ...draft, steps })))).draft, {
-      ...draft, steps, reason: "", method: "",
+      ...draft, steps, reason: "",
     });
   }
   assert.deepEqual(await run(fixture(() => new Response(null, { status: 503 }))), { ok: false, code: "network" });
+});
+
+test("a local unreadable fragment does not erase a verified diagnosis elsewhere", async () => {
+  const partial = {
+    title: "第16题 (2) 由侧面面积求四棱锥体积。",
+    steps: "S△PCD = √3/2 a²；[辨不清]",
+    reason: "第(2)问面积系数写成 √3/2，正确系数是 √7/2。",
+    method: "用侧面的底和对应高列面积方程，再用棱锥的垂直高度求体积。",
+    node: "G2",
+  };
+  assert.deepEqual(await run(fixture(() => reply(partial))), { ok: true, draft: partial });
 });
 
 test("one in-flight request, cancel by ID, timeout and retry", async () => {
