@@ -2,8 +2,6 @@ export type CourseNode = {
   id: string;
   name: string;
   section: number;
-  x: number;
-  y: number;
 };
 export type Draft = {
   title: string;

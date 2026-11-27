@@ -5,7 +5,7 @@ const maxImageBytes = 8 * 1024 * 1024;
 const maxReplyBytes = 64 * 1024;
 const pngPrefix = "data:image/png;base64,";
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const nodeIds = new Set(course.map(([id]) => id));
+const nodeIds = new Set(course.flatMap(({ nodes }) => nodes.map(([id]) => id)));
 const limits = { title: 4000, steps: 8000, reason: 2000, method: 2000, node: 8 };
 const keys = Object.keys(limits);
 const prompt = [
@@ -14,8 +14,11 @@ const prompt = [
   "reason（有明确过程证据的错因），method（有明确证据支持的订正方法），node（最贴近的课程节点 ID）。",
   "不要把你自己推导的内容写入 steps。模糊字或符号用 [辨不清]，不要猜测。",
   "没有步骤时 steps、reason、method 留空；存在不确定证据时把相关判断留空。",
-  "主节点按题干所需的核心知识选择。题头和题意冲突时以题意为准，勿把题头当成学生错因。",
-  "合法节点：" + course.map(([id, name]) => id + " " + name).join("、") + "。",
+  "选择解决题目最核心的知识点。跨章时优先归入决定解法的具体知识点，多小问没有单一主线时用 M3。",
+  "题头和题意冲突时以题意为准。无法根据图中内容判断时用 M4，不猜测。",
+  "合法节点按章列出：" + course.map(({ name, nodes }) =>
+    name + "：" + nodes.map(([id, topic]) => id + " " + topic).join("、"),
+  ).join("\n"),
 ].join("\n");
 
 function validateCrop(payload, decodePng) {
@@ -79,7 +82,7 @@ function parseDraft(reply) {
       !keys.every((key) => typeof draft[key] === "string" && draft[key].length <= limits[key]) ||
       !draft.title.trim() || !nodeIds.has(draft.node)) return;
   const result = Object.fromEntries(keys.map((key) => [key, draft[key].trim()]));
-  if (!result.steps || result.steps.includes("[辨不清]") || result.title.includes("[辨不清]")) {
+  if (result.node === "M4" || !result.steps || result.steps.includes("[辨不清]") || result.title.includes("[辨不清]")) {
     result.reason = "";
     result.method = "";
   }

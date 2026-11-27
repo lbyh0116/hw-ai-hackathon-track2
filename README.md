@@ -18,6 +18,8 @@ npm run desktop
 
 ## 开发交接
 
+知识地图覆盖高中数学必修、选择性必修与常见旧卷拓展，现有 18 章、144 个知识点。可按章浏览，或在地图上搜索全部节点。扫描工作台和 DeepSeek 草稿使用同一份课程分类 `desktop/course-nodes.json`。跨章题可归入决定解法的主考点或跨章节综合，信息不足时可先放入待归类。课程分类参照[普通高中数学课程标准日常修订版](https://www.scmlzx.net/uploadfile/2025/1110/%EF%BC%883%EF%BC%89%E6%99%AE%E9%80%9A%E9%AB%98%E4%B8%AD%E6%95%B0%E5%AD%A6%E8%AF%BE%E7%A8%8B%E6%A0%87%E5%87%86%E6%97%A5%E5%B8%B8%E4%BF%AE%E8%AE%A2%E7%89%88%EF%BC%882017%E5%B9%B4%E7%89%882025%E5%B9%B4%E4%BF%AE%E8%AE%A2%EF%BC%89.pdf)。
+
 桌面 OCR 对应 [Issue #3](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/3)。用户可逐张确认发送裁剪图，并编辑返回的草稿。安装、凭据配置和验证见[后端启动与验收](docs/backend-run.md)。
 
 改地图看 src/SkillMap.tsx；按钮残影看 src/feedback.ts；数据契约看 src/domain.ts；图片校对入口看 src/Scan.tsx。Windows 程序从源码构建，桌面验收命令见下方。

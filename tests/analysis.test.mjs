@@ -36,6 +36,13 @@ test("OCR sends only one validated crop after consent and returns a checked draf
   assert.deepEqual(await run(service), { ok: true, draft });
 });
 
+test("expanded course accepts new topics and leaves unresolved classification without a diagnosis", async () => {
+  const geometry = { ...draft, node: "G9" };
+  assert.deepEqual(await run(fixture(() => reply(geometry))), { ok: true, draft: geometry });
+  const pending = await run(fixture(() => reply({ ...draft, node: "M4" })));
+  assert.deepEqual(pending, { ok: true, draft: { ...draft, node: "M4", reason: "", method: "" } });
+});
+
 test("invalid or truncated output fails and uncertain evidence clears diagnosis", async () => {
   for (const response of [
     reply({ ...draft, node: "X9" }), reply(draft, "length"),

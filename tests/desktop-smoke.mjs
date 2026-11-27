@@ -44,6 +44,13 @@ async function importAndCrop(p, png) {
 
 let { app, p } = await launch();
 try {
+  await p.getByRole("searchbox", { name: "搜索全部知识点" }).fill("二面角");
+  await p.getByRole("button", { name: /G9.*二面角/ }).click();
+  await p.getByRole("heading", { name: "线面角与二面角" }).waitFor();
+  await p
+    .getByLabel("章节", { exact: true })
+    .selectOption({ label: "圆锥曲线 · 0 项待巩固" });
+  await p.getByRole("heading", { name: "椭圆定义方程与性质" }).waitFor();
   await p.getByRole("button", { name: "演示档案" }).click();
   await p.getByLabel("新档案名称").fill("验收档案");
   await p.getByRole("button", { name: "创建档案" }).click();
@@ -66,6 +73,7 @@ try {
     false,
   );
   await p.getByLabel("题干", { exact: true }).fill("测试题 log(x − 4)");
+  await p.getByLabel("归档节点").selectOption("F3");
   await p.getByLabel("确认的错因（选填）").fill("遗漏严格边界");
   await p.getByLabel("方法卡（选填）").fill("先写出正真数条件");
   await p.getByRole("button", { name: "确认归档" }).click();

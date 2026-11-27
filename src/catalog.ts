@@ -6,15 +6,16 @@ import {
   type Problem,
   type Workspace,
 } from "./domain";
-export const sections = ["集合与逻辑", "函数与性质", "不等式"];
-export const colors = ["#aaaaff", "#c6ff00", "#e1e6d6"];
-export const nodes: CourseNode[] = courseNodes.map(([id, name, section, x, y]) => ({
-  id: String(id),
-  name: String(name),
-  section: Number(section),
-  x: Number(x),
-  y: Number(y),
+export const chapters = courseNodes.map(({ name, nodes }, section) => ({
+  name,
+  nodes: nodes.map(([id, name]): CourseNode => ({ id, name, section })),
 }));
+export const sections = chapters.map(({ name }) => name);
+const palette = ["#aaaaff", "#c6ff00", "#e1e6d6"];
+export const colors = chapters.map(
+  (_, index) => palette[index % palette.length],
+);
+export const nodes = chapters.flatMap(({ nodes }) => nodes);
 export const demo: Draft = {
   title: "求函数 f(x) = log₂(x² − 1) 的定义域。",
   steps: "x² − 1 ≥ 0，所以 x ≤ −1 或 x ≥ 1。",

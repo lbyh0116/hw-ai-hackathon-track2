@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
-import { demo as baseDemo, nodes } from "./catalog";
+import { chapters, demo as baseDemo, nodes } from "./catalog";
 import CropImage from "./CropImage";
 import { loadAnalysis } from "./analysis";
 const demo: Draft = {
@@ -15,7 +15,7 @@ const empty: Draft = {
   steps: "",
   reason: "",
   method: "",
-  node: "F3",
+  node: "M4",
 };
 function dataURL(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -332,13 +332,14 @@ export default function Scan({
               归档节点
               <span className="field-frame">
                 <select
+                  aria-label="归档节点"
                   value={draft.node}
                   onChange={(e) => setDraft({ ...draft, node: e.target.value })}
                 >
-                  {nodes.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.id} · {n.name}
-                    </option>
+                  {chapters.map(({ name, nodes: topics }) => (
+                    <optgroup key={name} label={name}>
+                      {topics.map((n) => <option key={n.id} value={n.id}>{n.id} · {n.name}</option>)}
+                    </optgroup>
                   ))}
                 </select>
               </span>

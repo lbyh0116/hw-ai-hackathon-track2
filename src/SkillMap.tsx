@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { SolverRings } from "./SolverRings";
-import { nodes, sections } from "./catalog";
+import { chapters } from "./catalog";
 import { Plus, Minus, Focus } from "./PixelIcons";
 
 type Props = {
   selected: string;
+  section: number;
   select: (id: string) => void;
   count: (id: string) => number;
   onSelectedMount: (el: SVGGElement) => void;
@@ -18,7 +19,13 @@ function scaleAt(view: typeof home, ratio: number, x: number, y: number) {
     y: y - ((y - view.y) * k) / view.k,
   };
 }
-export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
+export function SkillMap({
+  section,
+  selected,
+  select,
+  count,
+  onSelectedMount,
+}: Props) {
   const svg = useRef<SVGSVGElement>(null),
     drag = useRef<{
       x: number;
@@ -28,6 +35,16 @@ export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
     } | null>(null),
     suppress = useRef(false);
   const [view, setView] = useState(home);
+  const chapter = chapters[section];
+  const chapterTotal = chapter.nodes.reduce(
+    (sum, node) => sum + count(node.id),
+    0,
+  );
+  const rows = Math.min(4, chapter.nodes.length);
+  const lanes = Array.from(
+    { length: Math.ceil(chapter.nodes.length / rows) },
+    (_, index) => chapter.nodes.slice(index * rows, (index + 1) * rows),
+  );
   function point(x: number, y: number) {
     return new DOMPoint(x, y).matrixTransform(
       svg.current!.getScreenCTM()!.inverse(),
@@ -89,18 +106,21 @@ export function SkillMap({ selected, select, count, onSelectedMount }: Props) {
             "translate(" + view.x + " " + view.y + ") scale(" + view.k + ")"
           }
         >
-          {sections.map((s, i) => {
-            const items = nodes.filter((n) => n.section === i),
-              x = 60 + i * 195,
-              total = items.reduce((sum, n) => sum + count(n.id), 0);
+          {lanes.map((items, i) => {
+            const x = 45 + i * 190;
+            const total = items.reduce((sum, n) => sum + count(n.id), 0);
             return (
-              <g key={s} transform={"translate(" + x + " 0)"}>
+              <g key={items[0].id} transform={"translate(" + x + " 0)"}>
                 <text
                   y="34"
                   className="chapter"
-                  fill={total ? "#e2f1b9" : "#737677"}
+                  fill={
+                    (i === 0 ? chapterTotal : total) ? "#e2f1b9" : "#737677"
+                  }
                 >
-                  {s}
+                  {i === 0
+                    ? chapter.name
+                    : String(i * rows + 1).padStart(2, "0")}
                 </text>
                 <path d="M0 45v14m-5-7h10" stroke="#888" />
                 {items.map((n, j) => {

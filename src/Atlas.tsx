@@ -10,7 +10,7 @@ import {
   Route,
 } from "./PixelIcons";
 import { SkillMap } from "./SkillMap";
-import { nodes, sections, colors } from "./catalog";
+import { nodes, chapters, sections, colors } from "./catalog";
 import { localDay, type Profile } from "./domain";
 
 type Props = {
@@ -32,7 +32,17 @@ export default function Atlas({
   openProblem,
 }: Props) {
   const [list, setList] = useState(false);
+  const [search, setSearch] = useState("");
   const node = nodes.find((n) => n.id === selected)!;
+  const chapter = chapters[node.section];
+  const query = search.trim().toLowerCase();
+  const matching = query
+    ? nodes.filter((item) =>
+        [item.id, item.name, sections[item.section]].some((text) =>
+          text.toLowerCase().includes(query),
+        ),
+      )
+    : chapter.nodes;
   const problems = profile.problems.filter((p) => p.node === selected);
   const unresolved = profile.problems.filter((p) => p.stage < 4 && p.reason);
   const count = (id: string) => unresolved.filter((p) => p.node === id).length;
@@ -79,12 +89,53 @@ export default function Atlas({
               {list ? "线路图" : "节点列表"}
             </button>
           </div>
-          {list ? (
+          <div className="atlas-controls">
+            <label>
+              章节
+              <span className="field-frame">
+                <select
+                  aria-label="章节"
+                  value={node.section}
+                  onChange={(event) => {
+                    select(chapters[Number(event.target.value)].nodes[0].id);
+                    setSearch("");
+                  }}
+                >
+                  {chapters.map(({ name, nodes: topics }, index) => (
+                    <option key={name} value={index}>
+                      {name} ·{" "}
+                      {topics.reduce(
+                        (total, topic) => total + count(topic.id),
+                        0,
+                      )}{" "}
+                      项待巩固
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+            <label>
+              搜索全部知识点
+              <span className="field-frame">
+                <input
+                  type="search"
+                  placeholder="例如：二面角、椭圆、条件概率"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </span>
+            </label>
+          </div>
+          {list || query ? (
             <div className="node-list">
-              {nodes.map((n) => (
+              {!matching.length && <p>没有找到匹配的知识点。</p>}
+              {matching.map((n) => (
                 <button
                   key={n.id}
-                  onClick={() => select(n.id)}
+                  onClick={() => {
+                    select(n.id);
+                    setSearch("");
+                  }}
                   className={selected === n.id ? "picked" : ""}
                 >
                   {n.id}　{n.name} <small>{count(n.id)} 项</small>
@@ -92,15 +143,21 @@ export default function Atlas({
               ))}
             </div>
           ) : (
-            <SkillMap {...{ selected, select, count, onSelectedMount }} />
+            <SkillMap
+              key={node.section}
+              section={node.section}
+              {...{ selected, select, count, onSelectedMount }}
+            />
           )}
           <div className="legend">
-            {sections.map((s, i) => (
-              <span key={s}>
-                <i style={{ background: colors[i] }} />
-                {s}
-              </span>
-            ))}
+            <span>
+              <i style={{ background: "#caff00" }} />
+              有待巩固问题
+            </span>
+            <span>
+              <i style={{ background: "#5f6465" }} />
+              暂无待巩固问题
+            </span>
           </div>
         </section>
         <section className="inspector" key={node.id}>
