@@ -11,6 +11,7 @@ async function launch() {
     args: [...(process.env.TRACE_EXE ? [] : ["."]), "--user-data-dir=" + temp],
   });
   const p = await app.firstWindow();
+  await p.emulateMedia({ reducedMotion: "reduce" });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.getByRole("heading", { name: "知识地图" }).waitFor();
   return { app, p };
@@ -24,10 +25,18 @@ async function importAndCrop(p, png) {
   const preview = p.getByAltText("待校对的错题原图");
   await preview.waitFor();
   await p.getByRole("button", { name: "框选题目" }).click();
+  await p.getByText("从题目左上角拖到右下角。").waitFor();
   const bounds = await preview.boundingBox();
-  await p.mouse.move(bounds.x + 3, bounds.y + 3);
+  await p.mouse.move(
+    bounds.x + bounds.width * 0.08,
+    bounds.y + bounds.height * 0.08,
+  );
   await p.mouse.down();
-  await p.mouse.move(bounds.x + bounds.width - 3, bounds.y + bounds.height - 3);
+  await p.mouse.move(
+    bounds.x + bounds.width * 0.92,
+    bounds.y + bounds.height * 0.92,
+    { steps: 4 },
+  );
   await p.mouse.up();
   await p.getByRole("button", { name: "应用选区" }).click();
   await p.getByRole("status").filter({ hasText: "已裁剪" }).waitFor();
@@ -52,7 +61,10 @@ try {
     return c.toDataURL().split(",")[1];
   });
   await importAndCrop(p, png);
-  assert.equal(await p.evaluate(() => window.traceDesktop.analysisAvailable()), false);
+  assert.equal(
+    await p.evaluate(() => window.traceDesktop.analysisAvailable()),
+    false,
+  );
   await p.getByLabel("题干", { exact: true }).fill("测试题 log(x − 4)");
   await p.getByLabel("确认的错因（选填）").fill("遗漏严格边界");
   await p.getByLabel("方法卡（选填）").fill("先写出正真数条件");
@@ -73,7 +85,10 @@ try {
   await p.getByRole("button", { name: "确认归档" }).click();
   await p.getByRole("heading", { name: "知识地图" }).waitFor();
   await p.getByRole("button", { name: "隔离档案" }).click();
-  await p.getByRole("dialog", { name: "学习档案" }).getByRole("button", { name: /验收档案/ }).click();
+  await p
+    .getByRole("dialog", { name: "学习档案" })
+    .getByRole("button", { name: /验收档案/ })
+    .click();
   await p.getByRole("button", { name: "个人知识库", exact: true }).click();
   await p.getByRole("heading", { name: "先写出正真数条件" }).waitFor();
   await p.getByRole("button", { name: /来源/ }).click();
