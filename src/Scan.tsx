@@ -27,8 +27,10 @@ function dataURL(file: File): Promise<string> {
 }
 export default function Scan({
   save,
+  settingsRevision = 0,
 }: {
   save: (d: Capture) => Promise<void>;
+  settingsRevision?: number;
 }) {
   const [image, setImage] = useState(""),
     [digest, setDigest] = useState(""),
@@ -88,20 +90,24 @@ export default function Scan({
         void load(f);
       }
     }
-    let mounted = true;
-    if (!window.traceAnalysis) {
-      void loadAnalysis().then((service) => {
-        if (mounted) setApi(service);
-      }).catch(() => { /* Keep the local editor available. */ });
-    }
     window.addEventListener("paste", paste);
     return () => {
-      mounted = false;
       ticket.current++;
       window.removeEventListener("paste", paste);
       cancel.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+    if (!window.traceAnalysis) {
+      void loadAnalysis().then((service) => {
+        if (active) setApi(service);
+      }, () => {
+        if (active) setApi(undefined);
+      });
+    }
+    return () => { active = false; };
+  }, [settingsRevision]);
   async function analyze() {
     if (!api || !cropped || busy || cancel.current) return;
     const controller = new AbortController();

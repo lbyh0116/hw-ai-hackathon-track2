@@ -80,6 +80,17 @@ function startDesktop(analysisOptions = {}) {
       return;
     }
     analysis = createAnalysis({ apiKey: loadKey(directory), decodePng, ...analysisOptions });
+    ipcMain.handle("trace:settings:deepseek", (event, key) => {
+      if (!trusted(event)) throw Error("Invalid settings request");
+      try {
+        configureKey(directory, key, key === null);
+        analysis.cancel();
+        analysis = createAnalysis({ decodePng, ...analysisOptions, apiKey: loadKey(directory) });
+        return { ok: true, configured: analysis.available };
+      } catch {
+        return { ok: false };
+      }
+    });
     ipcMain.handle("trace:analysis:available", (event) => !!trusted(event) && analysis.available);
     ipcMain.handle("trace:analysis:start", (event, id, payload) => trusted(event)
       ? analysis.start(id, payload)

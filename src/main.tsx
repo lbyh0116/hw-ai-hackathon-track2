@@ -28,6 +28,7 @@ import { localDay, recordReview, type Problem, type Workspace } from "./domain";
 import { store } from "./store";
 import { useButtonFeedback, landEvidence } from "./feedback";
 import { WeekActivity } from "./WeekActivity";
+import Settings from "./Settings";
 import "./style.css";
 
 const pages = [
@@ -42,6 +43,8 @@ const pageColors = ["#caff00", "#96a2ff", "#deead0", "#c1ceff", "#dbff78"];
 const pageNames = ["ATLAS", "INTAKE", "ARCHIVE", "METHOD", "REVIEW"];
 function App() {
   useButtonFeedback();
+  const [settings, showSettings] = useState(false);
+  const [settingsRevision, setSettingsRevision] = useState(0);
   const pendingEvidence = useRef<DOMRect | null>(null);
   const [inspect, setInspect] = useState("");
   const [preview, setPreview] = useState<Page | null>(null);
@@ -201,6 +204,7 @@ function App() {
             ))}
           </div>
           <WeekActivity profile={profile} />
+          <button className="mast-settings" onClick={() => showSettings(true)}><Boxes size={16} /> 设置</button>
           <button className="mast-profile" onClick={() => showProfiles(true)}>
             <UserRound />
             <span>
@@ -311,7 +315,7 @@ function App() {
                   openProblem={openProblem}
                 />
               )}
-              {page === "scan" && <Scan save={archive} />}
+              {page === "scan" && <Scan save={archive} settingsRevision={settingsRevision} />}
               {page === "review" && (
                 <Review
                   profile={profile}
@@ -417,6 +421,9 @@ function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+        {settings && <Settings onClose={() => showSettings(false)}
+          onChanged={() => setSettingsRevision((revision) => revision + 1)}
+          onProfiles={() => { showSettings(false); showProfiles(true); }} />}
         {item && (
           <div className="overlay" onClick={() => setDetail("")}>
             <section

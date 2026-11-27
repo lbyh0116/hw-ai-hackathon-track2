@@ -1806,3 +1806,29 @@ nav button:not(.active):hover {
   background: var(--lime);
   box-shadow: 0 0 6px #c6ff0080;
 }
+
+.mast-settings {
+  margin-left: auto;
+  border: 0;
+  border-left: 1px solid #444;
+  background: #101010;
+  color: var(--channel);
+}
+.mast-settings + .mast-profile {
+  margin-left: 0;
+}
+.settings-dialog {
+  color: inherit;
+}
+.settings-dialog::backdrop {
+  background: #000b;
+}
+.settings-dialog h3 {
+  margin-bottom: 10px;
+}
+.settings-status {
+  margin-bottom: 16px;
+}
+.settings-dialog [role="status"] {
+  margin-top: 12px;
+}

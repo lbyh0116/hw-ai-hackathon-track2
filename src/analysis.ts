@@ -3,6 +3,7 @@ import type { AnalysisService, Draft, Workspace } from "./domain";
 type AnalysisReply = { ok: true; draft: Draft } | { ok: false; code: string };
 export interface DesktopBridge {
   analysisAvailable(): Promise<boolean>;
+  setDeepSeekKey(key: string | null): Promise<{ ok: true; configured: boolean } | { ok: false }>;
   startAnalysis(id: string, payload: { image: string; consent: true }): Promise<AnalysisReply>;
   cancelAnalysis(id: string): void;
   loadWorkspace(): Promise<{ initialized: boolean; workspace: Workspace | null }>;

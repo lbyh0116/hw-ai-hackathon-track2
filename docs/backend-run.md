@@ -9,6 +9,10 @@ npm run desktop
 
 ## 配置 DeepSeek
 
+在 Windows 桌面版打开右上角「设置」，输入 DeepSeek API Key 并点「保存 Key」。同一页面可更换或清除本机 Key，保存后无需重启。分析仍由扫描工作台发起。
+
+命令行也可配置。
+
 请使用团队明确授权给 TRACE 的 DeepSeek API Key。关闭正在运行的 TRACE，再从项目根目录执行下面的命令。配置命令从临时环境变量读取密钥，用 Electron 的系统凭据保护写入应用数据目录，然后退出。Windows 使用 DPAPI，macOS 使用 Keychain，Linux 需要可用的系统密钥环。普通启动只读取已配置的凭据。
 
 Windows PowerShell（开发版）：
