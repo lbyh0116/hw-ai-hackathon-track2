@@ -51,6 +51,8 @@ npm run desktop
 
 ## 分析流程
 
+扫描工作台接受 32 MB 以内、桌面端可解码的图片，例如 JPG、PNG、WebP、BMP、GIF 和 AVIF。归档使用静态图片。应用裁剪时会自动缩小过大的选区，以满足分析接口的尺寸及体积限制。
+
 在扫描工作台导入一张图，框选并应用裁剪，确认图中已去掉姓名等个人信息，再点「同意发送裁剪图给 DeepSeek 并分析」。每次发送或重试都需要点此按钮。按钮仅在桌面端可读取已配置凭据后出现。返回的题干、步骤、错因、方法和归档节点均可编辑。模糊字用「[辨不清]」表示，缺少清楚的书写过程时错因和方法留空。保存仍需点「确认归档」。
 
 本阶段用 DeepSeek 的视觉模型 `deepseek-flash` 通过 Chat Completions 在一次请求中完成图像转写和草稿生成。接口文档见 [DeepSeek Vision](https://api-docs.deepseek.com/guides/vision/) 和 [Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)。另一项 [DeepSeek OCR 工具 API](https://api-docs.deepseek.com/guides/ocr/) 提供原始文字和可选坐标。当前草稿合同只有五个字符串，界面以整张裁剪图供校对。

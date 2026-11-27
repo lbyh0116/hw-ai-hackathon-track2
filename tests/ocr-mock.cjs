@@ -21,6 +21,7 @@ const sequence = [
   "wait",
   "wait",
   { ...normal, title: "求 {2,5,8} ∩ {2,8,11}。", node: "A2" },
+  normal,
 ];
 
 startDesktop({

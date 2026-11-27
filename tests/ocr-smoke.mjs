@@ -9,6 +9,7 @@ let app;
 try {
   app = await electron.launch({ args: ["tests/ocr-mock.cjs", "--user-data-dir=" + temp] });
   const p = await app.firstWindow();
+  await p.emulateMedia({ reducedMotion: "reduce" });
   const requests = () => app.evaluate(() => globalThis.traceMockRequests);
   const availableFromAnotherWindow = await app.evaluate(async ({ BrowserWindow }, root) => {
     const alien = new BrowserWindow({
@@ -36,6 +37,9 @@ try {
   const status = (message) => p.getByRole("status").filter({ hasText: message }).waitFor();
   async function cropFixture(name) {
     await p.locator("input[type=file]").setInputFiles("tests/fixtures/" + name + ".png");
+    await cropPreview();
+  }
+  async function cropPreview() {
     await preview.waitFor();
     assert.equal(await send.count(), 0);
     await p.getByRole("button", { name: "框选题目" }).click();
@@ -109,7 +113,28 @@ try {
   await p.getByRole("button", { name: "个人错题库", exact: true }).click();
   await p.getByRole("button", { name: /校对后归档的原创题/ }).click();
   await p.getByAltText("已归档原图").waitFor();
-  console.log("OCR mock verified: IPC origin/input, consent, editable draft, six fixtures, fallback, timeout, cancel, archive.");
+  await p.getByRole("button", { name: "关闭", exact: true }).click();
+  await p.getByRole("button", { name: "扫描工作台", exact: true }).click();
+  const jpeg = await p.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 5600;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.font = "230px sans-serif";
+    context.fillStyle = "black";
+    context.fillText("7 − x > 0", 500, 1900);
+    return canvas.toDataURL("image/jpeg").split(",")[1];
+  });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "high-res.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64"),
+  });
+  await cropPreview();
+  await send.click();
+  await status("请对照原图");
+  const last = (await requests()).at(-1);
+  assert(last.width > 1000 && last.height > 1000 && last.width * last.height <= 1_900_000);
+  console.log("OCR mock verified: consent, drafts, failure recovery, archive and high-resolution JPG.");
 } finally {
   await app?.close();
   await rm(temp, { recursive: true, force: true });

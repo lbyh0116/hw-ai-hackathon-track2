@@ -18,7 +18,7 @@ declare global {
 }
 
 const messages: Record<string, string> = {
-  invalid: "无法发送该裁剪图。请重新裁剪，确保 PNG 在 8 MB 以内。",
+  invalid: "无法发送当前选区。请重新框选题目并应用裁剪，再试一次。",
   timeout: "DeepSeek 分析超时，可重试或手动录入。",
   result: "DeepSeek 返回的草稿无法校验，可重试或手动录入。",
   network: "DeepSeek 暂不可用，可重试或手动录入。",

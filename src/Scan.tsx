@@ -25,6 +25,28 @@ function dataURL(file: File): Promise<string> {
     r.readAsDataURL(file);
   });
 }
+const archivedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+async function openImage(file: File) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (archivedTypes.has(file.type)) return await dataURL(file);
+    // The archive stores static images. Convert other decodable formats.
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw Error("无法转换图片");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 export default function Scan({
   save,
   settingsRevision = 0,
@@ -61,15 +83,12 @@ export default function Scan({
   async function load(file: File) {
     reset();
     const current = ticket.current;
-    if (
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-      file.size > 8 * 1024 * 1024
-    ) {
-      setMessage("请选择 8 MB 以内的 PNG、JPEG 或 WebP 图片。");
+    if (file.size > 32 * 1024 * 1024) {
+      setMessage("请选择 32 MB 以内的原图。高清照片可以先缩小后再导入。");
       return;
     }
     try {
-      const [url, buf] = await Promise.all([dataURL(file), file.arrayBuffer()]);
+      const [url, buf] = await Promise.all([openImage(file), file.arrayBuffer()]);
       const hash = await crypto.subtle.digest("SHA-256", buf);
       if (current !== ticket.current) return;
       setDigest(
@@ -79,7 +98,7 @@ export default function Scan({
       );
       setImage(url);
     } catch {
-      if (current === ticket.current) setMessage("无法读取图片，请重新选择。");
+      if (current === ticket.current) setMessage("无法解码这张图片。请确认文件完整，或另存为 JPG 或 PNG 后重试。");
     }
   }
   useEffect(() => {
@@ -155,7 +174,7 @@ export default function Scan({
         hidden
         ref={picker}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.gif,.avif,.ico"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void load(f);

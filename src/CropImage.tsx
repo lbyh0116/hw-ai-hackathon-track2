@@ -32,16 +32,22 @@ export default function CropImage({
     if (!rect || !image.current) return;
     const img = image.current,
       c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(img.naturalWidth * rect.w));
-    c.height = Math.max(1, Math.round(img.naturalHeight * rect.h));
-    const ctx = c.getContext("2d");
+    const width = img.naturalWidth * rect.w;
+    const height = img.naturalHeight * rect.h;
+    // Leave room for worst-case PNG encoding, including the desktop re-encode.
+    const scale = Math.min(1, 4096 / Math.max(width, height), Math.sqrt(1_900_000 / (width * height)));
+    c.width = Math.max(1, Math.floor(width * scale));
+    c.height = Math.max(1, Math.floor(height * scale));
+    const ctx = c.getContext("2d", { alpha: false });
     if (!ctx) return;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(
       img,
       img.naturalWidth * rect.x,
       img.naturalHeight * rect.y,
-      c.width,
-      c.height,
+      width,
+      height,
       0,
       0,
       c.width,
