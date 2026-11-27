@@ -1963,3 +1963,29 @@ nav button:not(.active):hover {
 .formula-preview summary {
   cursor: pointer;
 }
+
+.library-row[aria-pressed="true"] {
+  border-color: var(--lime);
+  background: #232c14;
+}
+.library-row:is(:hover, :focus) {
+  border-left-width: 1px;
+}
+.archive-sheet {
+  min-width: 0;
+}
+.archive-sheet > h2 {
+  margin: 12px 0;
+}
+.record-link > span {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.record-thumbnail {
+  width: 100%;
+  max-height: 110px;
+  object-fit: contain;
+  object-position: left center;
+  background: #101010;
+}

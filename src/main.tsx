@@ -19,6 +19,7 @@ import {
   X,
 } from "./PixelIcons";
 import { MathText } from "./MathText";
+import { knowledgeCards } from "./knowledge";
 
 import Atlas from "./Atlas";
 import Scan, { type Capture } from "./Scan";
@@ -46,7 +47,6 @@ function App() {
   const [settings, showSettings] = useState(false);
   const [settingsRevision, setSettingsRevision] = useState(0);
   const pendingEvidence = useRef<DOMRect | null>(null);
-  const [inspect, setInspect] = useState("");
   const [preview, setPreview] = useState<Page | null>(null);
   const [db, setDb] = useState<Workspace>(),
     [error, setError] = useState(""),
@@ -80,7 +80,6 @@ function App() {
     function close(e: KeyboardEvent) {
       if (e.key === "Escape") {
         showProfiles(false);
-        setDetail("");
       }
     }
     window.addEventListener("keydown", close);
@@ -163,9 +162,9 @@ function App() {
       nodes.find((n) => n.id === p.node)?.name
     ).includes(query),
   );
-  const inspected = filtered.find((p) => p.id === inspect) ?? filtered[0];
-  const cards = Array.from(
-    new Set(filtered.map((p) => p.method.trim()).filter(Boolean)),
+  const knowledge = knowledgeCards(profile.problems);
+  const cards = knowledge.filter(({ node, method }) =>
+    (node.name + method).includes(query),
   );
   const pageIndex = pages.findIndex(([id]) => id === page);
   const serial = String(pageIndex + 1).padStart(3, "0");
@@ -256,15 +255,14 @@ function App() {
                 {pageNames[pages.findIndex(([id]) => id === preview)]}
               </small>
               <h3>{pages.find(([id]) => id === preview)?.[1]}</h3>
-              {preview === "problems" || preview === "methods" ? (
-                profile.problems
-                  .filter((p) => preview === "problems" || p.method)
-                  .slice(0, 3)
-                  .map((p) => (
-                    <button key={p.id} onClick={() => openProblem(p.id)}>
-                      {preview === "methods" ? p.method : p.title}
-                    </button>
-                  ))
+              {preview === "problems" ? (
+                profile.problems.slice(0, 3).map((p) => (
+                  <button key={p.id} onClick={() => openProblem(p.id)}>
+                    <MathText text={p.title} />
+                  </button>
+                ))
+              ) : preview === "methods" ? (
+                <p>{knowledge.length} 张知识卡</p>
               ) : (
                 <p>
                   {preview === "review"
@@ -353,8 +351,16 @@ function App() {
                   <label className="search">
                     <Search />
                     <input
-                      aria-label="搜索题目或知识点"
-                      placeholder="搜索题目、错因或知识点"
+                      aria-label={
+                        page === "methods"
+                          ? "搜索知识点或方法"
+                          : "搜索题目或知识点"
+                      }
+                      placeholder={
+                        page === "methods"
+                          ? "搜索知识点或方法"
+                          : "搜索题目、错因或知识点"
+                      }
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                     />
@@ -366,8 +372,7 @@ function App() {
                           <button
                             key={p.id}
                             className="library-row"
-                            onMouseEnter={() => setInspect(p.id)}
-                            onFocus={() => setInspect(p.id)}
+                            aria-pressed={detail === p.id}
                             onClick={() => setDetail(p.id)}
                           >
                             <span className="code">{p.node}</span>
@@ -387,47 +392,68 @@ function App() {
                           <p className="empty">没有匹配的错题。</p>
                         )}
                       </div>
-                      {inspected && (
-                        <article className="archive-sheet paper">
-                          <small>
-                            {inspected.node} / {inspected.added}
+                      {item ? (
+                        <article
+                          aria-label="错题详情"
+                          className="archive-sheet paper"
+                        >
+                          <small className="eyebrow">
+                            {item.node} ·{" "}
+                            {nodes.find((n) => n.id === item.node)?.name}
                           </small>
-                          <h3>
-                            <MathText text={inspected.title} />
-                          </h3>
-                          {inspected.image ? (
-                            <img src={inspected.image} alt="错题原稿预览" />
-                          ) : (
-                            <p>
-                              <MathText text={inspected.steps} />
-                            </p>
+                          <h2>
+                            <MathText text={item.title} />
+                          </h2>
+                          {item.image && (
+                            <img
+                              className="detail-img"
+                              src={item.image}
+                              alt="已归档原图"
+                            />
                           )}
-                          <hr />
-                          <p>
-                            <MathText text={inspected.reason || "待补充错因"} />
-                          </p>
+                          {[
+                            ["解题步骤", item.steps],
+                            ["确认的错因", item.reason],
+                            ["个人方法", item.method],
+                          ].map(([k, v]) => (
+                            <div key={k}>
+                              <h4>{k}</h4>
+                              <p>
+                                <MathText text={v || "待补充"} />
+                              </p>
+                            </div>
+                          ))}
+                          <h4>复习记录 · {item.events.length}</h4>
+                          {item.events
+                            .slice()
+                            .reverse()
+                            .map((e, i) => (
+                              <p key={i}>
+                                {e.day}　
+                                {
+                                  {
+                                    pass: "独立通过",
+                                    hint: "提示后通过",
+                                    miss: "需要巩固",
+                                  }[e.result]
+                                }
+                              </p>
+                            ))}
                         </article>
+                      ) : (
+                        <p className="empty">选择左侧错题查看详情。</p>
                       )}
                     </div>
                   ) : (
                     <div className="card-grid">
-                      {cards.map((method) => (
-                        <article className="method" key={method}>
+                      {cards.map(({ node, method, sourceId, count }) => (
+                        <article className="method" key={node.id}>
                           <BookOpen />
-                          <h3>
-                            <MathText text={method} />
-                          </h3>
-                          {profile.problems
-                            .filter((p) => p.method.trim() === method)
-                            .map((p) => (
-                              <button
-                                key={p.id}
-                                onClick={() => openProblem(p.id)}
-                              >
-                                来源 · <MathText text={p.title} />
-                                <ArrowUpRight />
-                              </button>
-                            ))}
+                          <h3>{node.name}</h3>
+                          <p>{method}</p>
+                          <button onClick={() => openProblem(sourceId)}>
+                            查看关联错题 · {count} 道 <ArrowUpRight />
+                          </button>
                         </article>
                       ))}
                       {!cards.length && (
@@ -449,63 +475,6 @@ function App() {
               showProfiles(true);
             }}
           />
-        )}
-        {item && (
-          <div className="overlay" onClick={() => setDetail("")}>
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-label="错题详情"
-              className="modal paper"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="close"
-                aria-label="关闭"
-                autoFocus
-                onClick={() => setDetail("")}
-              >
-                <X />
-              </button>
-              <small className="eyebrow">
-                {item.node} · {nodes.find((n) => n.id === item.node)?.name}
-              </small>
-              <h2>
-                <MathText text={item.title} />
-              </h2>
-              {item.image && (
-                <img className="detail-img" src={item.image} alt="已归档原图" />
-              )}
-              {[
-                ["解题步骤", item.steps],
-                ["确认的错因", item.reason],
-                ["个人方法", item.method],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <h4>{k}</h4>
-                  <p>
-                    <MathText text={v || "待补充"} />
-                  </p>
-                </div>
-              ))}
-              <h4>复习记录 · {item.events.length}</h4>
-              {item.events
-                .slice()
-                .reverse()
-                .map((e, i) => (
-                  <p key={i}>
-                    {e.day}　
-                    {
-                      {
-                        pass: "独立通过",
-                        hint: "提示后通过",
-                        miss: "需要巩固",
-                      }[e.result]
-                    }
-                  </p>
-                ))}
-            </section>
-          </div>
         )}
         {profiles && (
           <div className="overlay" onClick={() => showProfiles(false)}>

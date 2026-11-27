@@ -190,7 +190,17 @@ export default function Atlas({
                   key={p.id}
                   onClick={() => openProblem(p.id)}
                 >
-                  <MathText text={p.reason || p.title} />
+                  <span>
+                    <MathText text={p.reason || p.title} />
+                    {p.image && (
+                      <img
+                        className="record-thumbnail"
+                        src={p.image}
+                        alt="关联错题原图缩略图"
+                        loading="lazy"
+                      />
+                    )}
+                  </span>
                   <ArrowUpRight size={15} />
                 </button>
               ))

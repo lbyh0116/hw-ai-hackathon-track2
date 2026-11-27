@@ -42,6 +42,24 @@ try {
     .getByLabel("章节", { exact: true })
     .selectOption({ label: "圆锥曲线 · 0 项待巩固" });
   await p.getByRole("heading", { name: "椭圆定义方程与性质" }).waitFor();
+  await p.getByRole("button", { name: "个人错题库", exact: true }).click();
+  const first = p.locator(".library-row").nth(0);
+  const second = p.locator(".library-row").nth(1);
+  await first.click();
+  const archive = p.getByRole("article", { name: "错题详情" });
+  const firstTitle = await archive
+    .getByRole("heading", { level: 2 })
+    .innerText();
+  await second.hover();
+  assert.equal(
+    await archive.getByRole("heading", { level: 2 }).innerText(),
+    firstTitle,
+  );
+  await second.click();
+  assert.notEqual(
+    await archive.getByRole("heading", { level: 2 }).innerText(),
+    firstTitle,
+  );
   await p.getByRole("button", { name: "演示档案" }).click();
   await p.getByLabel("新档案名称").fill("验收档案");
   await p.getByRole("button", { name: "创建档案" }).click();
@@ -70,9 +88,10 @@ try {
   await p.locator(".formula-preview .katex").waitFor();
   await p.getByLabel("归档节点").selectOption("F3");
   await p.getByLabel("确认的错因（选填）").fill("遗漏严格边界");
-  await p.getByLabel("方法卡（选填）").fill("先写出正真数条件");
+  await p.getByLabel("方法卡（选填）").fill("原题专用测试数字 987654。");
   await p.getByRole("button", { name: "确认归档" }).click();
   await p.getByRole("heading", { name: "知识地图" }).waitFor();
+  await p.getByAltText("关联错题原图缩略图").waitFor();
   await p.getByRole("button", { name: "导入错题" }).click();
   await importAndCrop(p, png);
   await p.getByLabel("题干", { exact: true }).fill("同档案重复图");
@@ -93,12 +112,18 @@ try {
     .getByRole("button", { name: /验收档案/ })
     .click();
   await p.getByRole("button", { name: "个人知识库", exact: true }).click();
-  await p.getByRole("heading", { name: "先写出正真数条件" }).waitFor();
-  await p.getByRole("button", { name: /来源/ }).click();
-  await p.getByRole("dialog", { name: "错题详情" }).waitFor();
+  await p.getByRole("heading", { name: "对数函数", exact: true }).waitFor();
+  assert.equal(
+    await p
+      .locator(".card-grid")
+      .getByText(/987654|测试题 log/)
+      .count(),
+    0,
+  );
+  await p.getByRole("button", { name: /查看关联错题/ }).click();
+  await archive.waitFor();
   await p.getByAltText("已归档原图").waitFor();
-  await p.getByRole("dialog", { name: "错题详情" }).locator(".katex").waitFor();
-  await p.getByRole("button", { name: "关闭" }).click();
+  await archive.locator(".katex").waitFor();
   await p.getByRole("button", { name: "复习路线", exact: true }).click();
   await p.getByRole("button", { name: /今日到期/ }).click();
   await p.getByLabel("我的答案").fill("x<2");

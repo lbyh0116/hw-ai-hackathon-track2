@@ -116,7 +116,6 @@ try {
   await p.getByRole("button", { name: "个人错题库", exact: true }).click();
   await p.getByRole("button", { name: /校对后归档的原创题/ }).click();
   await p.getByAltText("已归档原图").waitFor();
-  await p.getByRole("button", { name: "关闭", exact: true }).click();
   await p.getByRole("button", { name: "扫描工作台", exact: true }).click();
   const jpeg = await p.evaluate(() => {
     const canvas = document.createElement("canvas");
