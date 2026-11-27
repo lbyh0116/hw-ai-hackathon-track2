@@ -24,6 +24,8 @@ test("OCR sends only one validated crop after consent and returns a checked draf
     const body = JSON.parse(options.body);
     assert.equal(body.model, "deepseek-flash");
     assert.equal(body.response_format.type, "json_object");
+    assert.match(body.messages[0].content, /红笔也可能是学生订正，蓝笔也可能是原答/);
+    assert.match(body.messages[0].content, /独立核算原式和订正式/);
     assert.deepEqual(body.messages[1].content[1], { type: "image_url", image_url: { url: crop } });
     return reply(draft);
   });
