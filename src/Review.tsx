@@ -6,6 +6,7 @@ import {
   Route as RouteIcon,
 } from "./PixelIcons";
 import { exerciseFor, nodes, normalizeAnswer, sections } from "./catalog";
+import { MathText } from "./MathText";
 import { localDay, type Profile, type ReviewEvent } from "./domain";
 export default function Review({
   profile,
@@ -155,7 +156,9 @@ export default function Review({
           >
             结束本次路线
           </button>
-          <h2>{ex?.prompt || p.title}</h2>
+          <h2>
+            <MathText text={ex?.prompt || p.title} />
+          </h2>
           <label>
             我的答案
             <span className="field-frame">
@@ -178,7 +181,7 @@ export default function Review({
               {help && (
                 <p className="hint">
                   <CornerDownRight />
-                  {p.method || ex?.hint || p.reason}
+                  <MathText text={p.method || ex?.hint || p.reason} />
                 </p>
               )}
               {ex ? (

@@ -18,8 +18,8 @@ import {
   UserRound,
   X,
 } from "./PixelIcons";
-import katex from "katex";
-import "katex/dist/katex.min.css";
+import { MathText } from "./MathText";
+
 import Atlas from "./Atlas";
 import Scan, { type Capture } from "./Scan";
 import Review from "./Review";
@@ -122,9 +122,13 @@ function App() {
   }
   async function archive(d: Capture) {
     await updateProblems((items) => {
-      if (items.some((p) =>
-        (d.digest && p.digest === d.digest) || (d.image && p.image === d.image),
-      ))
+      if (
+        items.some(
+          (p) =>
+            (d.digest && p.digest === d.digest) ||
+            (d.image && p.image === d.image),
+        )
+      )
         throw Error("这张图已经归档，请在错题库查看。");
       return [
         {
@@ -204,7 +208,9 @@ function App() {
             ))}
           </div>
           <WeekActivity profile={profile} />
-          <button className="mast-settings" onClick={() => showSettings(true)}><Boxes size={16} /> 设置</button>
+          <button className="mast-settings" onClick={() => showSettings(true)}>
+            <Boxes size={16} /> 设置
+          </button>
           <button className="mast-profile" onClick={() => showProfiles(true)}>
             <UserRound />
             <span>
@@ -315,7 +321,9 @@ function App() {
                   openProblem={openProblem}
                 />
               )}
-              {page === "scan" && <Scan save={archive} settingsRevision={settingsRevision} />}
+              {page === "scan" && (
+                <Scan save={archive} settingsRevision={settingsRevision} />
+              )}
               {page === "review" && (
                 <Review
                   profile={profile}
@@ -364,9 +372,12 @@ function App() {
                           >
                             <span className="code">{p.node}</span>
                             <div>
-                              <b>{p.title}</b>
+                              <b>
+                                <MathText text={p.title} />
+                              </b>
                               <small>
-                                {p.reason || "待补充错因"} · {p.added}
+                                <MathText text={p.reason || "待补充错因"} /> ·{" "}
+                                {p.added}
                               </small>
                             </div>
                             <ArrowUpRight />
@@ -381,14 +392,20 @@ function App() {
                           <small>
                             {inspected.node} / {inspected.added}
                           </small>
-                          <h3>{inspected.title}</h3>
+                          <h3>
+                            <MathText text={inspected.title} />
+                          </h3>
                           {inspected.image ? (
                             <img src={inspected.image} alt="错题原稿预览" />
                           ) : (
-                            <p>{inspected.steps}</p>
+                            <p>
+                              <MathText text={inspected.steps} />
+                            </p>
                           )}
                           <hr />
-                          <p>{inspected.reason || "待补充错因"}</p>
+                          <p>
+                            <MathText text={inspected.reason || "待补充错因"} />
+                          </p>
                         </article>
                       )}
                     </div>
@@ -397,7 +414,9 @@ function App() {
                       {cards.map((method) => (
                         <article className="method" key={method}>
                           <BookOpen />
-                          <h3>{method}</h3>
+                          <h3>
+                            <MathText text={method} />
+                          </h3>
                           {profile.problems
                             .filter((p) => p.method.trim() === method)
                             .map((p) => (
@@ -405,7 +424,7 @@ function App() {
                                 key={p.id}
                                 onClick={() => openProblem(p.id)}
                               >
-                                来源 · {p.title}
+                                来源 · <MathText text={p.title} />
                                 <ArrowUpRight />
                               </button>
                             ))}
@@ -421,9 +440,16 @@ function App() {
             </motion.div>
           </AnimatePresence>
         </main>
-        {settings && <Settings onClose={() => showSettings(false)}
-          onChanged={() => setSettingsRevision((revision) => revision + 1)}
-          onProfiles={() => { showSettings(false); showProfiles(true); }} />}
+        {settings && (
+          <Settings
+            onClose={() => showSettings(false)}
+            onChanged={() => setSettingsRevision((revision) => revision + 1)}
+            onProfiles={() => {
+              showSettings(false);
+              showProfiles(true);
+            }}
+          />
+        )}
         {item && (
           <div className="overlay" onClick={() => setDetail("")}>
             <section
@@ -444,16 +470,9 @@ function App() {
               <small className="eyebrow">
                 {item.node} · {nodes.find((n) => n.id === item.node)?.name}
               </small>
-              <h2>{item.title}</h2>
-              {item.id === "sample-0" && (
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: katex.renderToString("f(x)=\\log_2(x^2-1)", {
-                      throwOnError: false,
-                    }),
-                  }}
-                />
-              )}
+              <h2>
+                <MathText text={item.title} />
+              </h2>
               {item.image && (
                 <img className="detail-img" src={item.image} alt="已归档原图" />
               )}
@@ -464,7 +483,9 @@ function App() {
               ].map(([k, v]) => (
                 <div key={k}>
                   <h4>{k}</h4>
-                  <p>{v || "待补充"}</p>
+                  <p>
+                    <MathText text={v || "待补充"} />
+                  </p>
                 </div>
               ))}
               <h4>复习记录 · {item.events.length}</h4>

@@ -44,18 +44,21 @@ try {
     assert.equal(await send.count(), 0);
     await p.getByRole("button", { name: "框选题目" }).click();
     const bounds = await preview.boundingBox();
-    await p.mouse.move(bounds.x + 4, bounds.y + bounds.height * 0.22);
+    const edge = await p.locator('[data-edge="se"]').boundingBox();
+    await p.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
     await p.mouse.down();
-    await p.mouse.move(bounds.x + bounds.width - 4, bounds.y + bounds.height * 0.88);
+    await p.mouse.move(bounds.x + bounds.width * 0.94, bounds.y + bounds.height * 0.76, { steps: 4 });
     await p.mouse.up();
     await p.getByRole("button", { name: "应用选区" }).click();
     await status("已裁剪");
   }
   await cropFixture("clear");
   assert.deepEqual(await requests(), []);
+  await p.getByLabel("给 AI 的备注（选填）").fill("蓝笔是我的订正");
   await send.click();
   await status("请对照原图");
   const [first] = await requests();
+  assert.match(first.instruction, /蓝笔是我的订正/);
   assert(first.width < 560 && first.height < 260 && first.width > 400 && first.height > 120);
 
   const title = p.getByLabel("题干", { exact: true });

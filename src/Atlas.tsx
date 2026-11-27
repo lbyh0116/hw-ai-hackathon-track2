@@ -10,6 +10,7 @@ import {
   Route,
 } from "./PixelIcons";
 import { SkillMap } from "./SkillMap";
+import { MathText } from "./MathText";
 import { nodes, chapters, sections, colors } from "./catalog";
 import { localDay, type Profile } from "./domain";
 
@@ -189,7 +190,7 @@ export default function Atlas({
                   key={p.id}
                   onClick={() => openProblem(p.id)}
                 >
-                  {p.reason || p.title}
+                  <MathText text={p.reason || p.title} />
                   <ArrowUpRight size={15} />
                 </button>
               ))

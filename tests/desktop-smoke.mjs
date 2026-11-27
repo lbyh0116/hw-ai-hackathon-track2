@@ -25,19 +25,10 @@ async function importAndCrop(p, png) {
   const preview = p.getByAltText("待校对的错题原图");
   await preview.waitFor();
   await p.getByRole("button", { name: "框选题目" }).click();
-  await p.getByText("从题目左上角拖到右下角。").waitFor();
-  const bounds = await preview.boundingBox();
-  await p.mouse.move(
-    bounds.x + bounds.width * 0.08,
-    bounds.y + bounds.height * 0.08,
-  );
-  await p.mouse.down();
-  await p.mouse.move(
-    bounds.x + bounds.width * 0.92,
-    bounds.y + bounds.height * 0.92,
-    { steps: 4 },
-  );
-  await p.mouse.up();
+  await p.getByText(/拖动选区的边或角裁剪/).waitFor();
+  await p.getByRole("button", { name: "向右旋转 90 度" }).click();
+  assert.match(await preview.getAttribute("style"), /rotate\(90deg\)/);
+  await p.getByRole("button", { name: "向左旋转 90 度" }).click();
   await p.getByRole("button", { name: "应用选区" }).click();
   await p.getByRole("status").filter({ hasText: "已裁剪" }).waitFor();
 }
@@ -73,6 +64,10 @@ try {
     false,
   );
   await p.getByLabel("题干", { exact: true }).fill("测试题 log(x − 4)");
+  await p
+    .getByLabel("我的解题步骤（选填）")
+    .fill("先检查 $" + String.raw`\log_2(x-4)` + "$。");
+  await p.locator(".formula-preview .katex").waitFor();
   await p.getByLabel("归档节点").selectOption("F3");
   await p.getByLabel("确认的错因（选填）").fill("遗漏严格边界");
   await p.getByLabel("方法卡（选填）").fill("先写出正真数条件");
@@ -102,6 +97,7 @@ try {
   await p.getByRole("button", { name: /来源/ }).click();
   await p.getByRole("dialog", { name: "错题详情" }).waitFor();
   await p.getByAltText("已归档原图").waitFor();
+  await p.getByRole("dialog", { name: "错题详情" }).locator(".katex").waitFor();
   await p.getByRole("button", { name: "关闭" }).click();
   await p.getByRole("button", { name: "复习路线", exact: true }).click();
   await p.getByRole("button", { name: /今日到期/ }).click();

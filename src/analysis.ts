@@ -3,10 +3,18 @@ import type { AnalysisService, Draft, Workspace } from "./domain";
 type AnalysisReply = { ok: true; draft: Draft } | { ok: false; code: string };
 export interface DesktopBridge {
   analysisAvailable(): Promise<boolean>;
-  setDeepSeekKey(key: string | null): Promise<{ ok: true; configured: boolean } | { ok: false }>;
-  startAnalysis(id: string, payload: { image: string; consent: true }): Promise<AnalysisReply>;
+  setDeepSeekKey(
+    key: string | null,
+  ): Promise<{ ok: true; configured: boolean } | { ok: false }>;
+  startAnalysis(
+    id: string,
+    payload: { image: string; consent: true; note?: string },
+  ): Promise<AnalysisReply>;
   cancelAnalysis(id: string): void;
-  loadWorkspace(): Promise<{ initialized: boolean; workspace: Workspace | null }>;
+  loadWorkspace(): Promise<{
+    initialized: boolean;
+    workspace: Workspace | null;
+  }>;
   initializeWorkspace(value: Workspace | null): Promise<Workspace | null>;
   saveWorkspace(value: Workspace): Promise<void>;
 }
@@ -29,15 +37,20 @@ export async function loadAnalysis(): Promise<AnalysisService | undefined> {
   const bridge = window.traceDesktop;
   if (!bridge || !(await bridge.analysisAvailable())) return;
   return {
-    async analyze({ image, nodes }, signal) {
+    async analyze({ image, nodes, note }, signal) {
       signal.throwIfAborted();
       const id = crypto.randomUUID();
       const cancel = () => bridge.cancelAnalysis(id);
       signal.addEventListener("abort", cancel, { once: true });
       try {
-        const reply = await bridge.startAnalysis(id, { image, consent: true });
+        const reply = await bridge.startAnalysis(id, {
+          image,
+          consent: true,
+          ...(note ? { note } : {}),
+        });
         signal.throwIfAborted();
-        if (!reply.ok) throw Error(messages[reply.code] ?? "分析未完成，可重试或手动录入。");
+        if (!reply.ok)
+          throw Error(messages[reply.code] ?? "分析未完成，可重试或手动录入。");
         if (!nodes.some(({ id }) => id === reply.draft.node)) {
           throw Error(messages.result);
         }

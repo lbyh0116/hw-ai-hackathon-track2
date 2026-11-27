@@ -1846,3 +1846,120 @@ nav button:not(.active):hover {
   min-width: 0;
   width: 100%;
 }
+
+.paper fieldset {
+  min-width: 0;
+}
+.paper textarea {
+  min-width: 0;
+  resize: vertical;
+}
+:is(.field-frame, .search)::before {
+  top: 4px;
+  bottom: auto;
+}
+.field-frame:has(select)::before {
+  right: 25px;
+}
+.crop-tools {
+  flex-wrap: wrap;
+}
+.crop-editor-frame {
+  isolation: isolate;
+}
+.crop-editor-frame img[style] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  max-height: none;
+}
+.crop-selection {
+  position: absolute;
+  z-index: 1;
+  border: 1px solid var(--lime);
+  box-shadow: 0 0 0 100vmax #0009;
+  cursor: move;
+}
+.crop-editor-frame:has(.crop-selection) {
+  clip-path: inset(-8px);
+}
+.crop-handle {
+  position: absolute;
+  z-index: 2;
+  width: 15px;
+  height: 15px;
+  background-color: var(--lime);
+  border: 4px solid transparent;
+  background-clip: content-box;
+}
+.crop-handle:is([data-edge="n"], [data-edge="ne"], [data-edge="nw"]) {
+  top: -8px;
+}
+.crop-handle:is([data-edge="s"], [data-edge="se"], [data-edge="sw"]) {
+  bottom: -8px;
+}
+.crop-handle:is([data-edge="w"], [data-edge="nw"], [data-edge="sw"]) {
+  left: -8px;
+}
+.crop-handle:is([data-edge="e"], [data-edge="ne"], [data-edge="se"]) {
+  right: -8px;
+}
+.crop-handle:is([data-edge="n"], [data-edge="s"]) {
+  left: 9px;
+  right: 9px;
+  width: auto;
+  cursor: ns-resize;
+}
+.crop-handle:is([data-edge="w"], [data-edge="e"]) {
+  top: 9px;
+  bottom: 9px;
+  height: auto;
+  cursor: ew-resize;
+}
+.crop-handle:is(
+  [data-edge="n"],
+  [data-edge="s"],
+  [data-edge="w"],
+  [data-edge="e"]
+) {
+  background: transparent;
+}
+.crop-handle:is(
+    [data-edge="n"],
+    [data-edge="s"],
+    [data-edge="w"],
+    [data-edge="e"]
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 7px;
+  height: min(28px, 100%);
+  background: var(--lime);
+}
+.crop-handle:is([data-edge="n"], [data-edge="s"])::before {
+  width: min(28px, 100%);
+  height: 7px;
+}
+.crop-handle:is([data-edge="nw"], [data-edge="se"]) {
+  cursor: nwse-resize;
+}
+.crop-handle:is([data-edge="ne"], [data-edge="sw"]) {
+  cursor: nesw-resize;
+}
+.math-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.math-text .katex-display {
+  white-space: normal;
+  overflow-x: auto;
+}
+.formula-preview {
+  margin: 12px 0 16px;
+}
+.formula-preview summary {
+  cursor: pointer;
+}

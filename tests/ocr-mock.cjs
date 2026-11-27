@@ -38,7 +38,8 @@ startDesktop({
     assert.equal(image.type, "image_url");
     const bytes = Buffer.from(image.image_url.url.split(",")[1], "base64");
     const reply = sequence[requests.length];
-    const request = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+    const request = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20),
+      instruction: body.messages[1].content[0].text };
     requests.push(request);
     if (reply === "network") return new Response(null, { status: 503 });
     if (reply === "wait") {

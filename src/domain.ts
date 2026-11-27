@@ -33,7 +33,7 @@ export type Profile = {
 export type Workspace = { version: 1; active: string; profiles: Profile[] };
 export interface AnalysisService {
   analyze(
-    input: { image: string; nodes: CourseNode[] },
+    input: { image: string; nodes: CourseNode[]; note?: string },
     signal: AbortSignal,
   ): Promise<Draft>;
 }

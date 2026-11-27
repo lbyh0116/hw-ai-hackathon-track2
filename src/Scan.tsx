@@ -3,6 +3,7 @@ import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
 import { chapters, demo as baseDemo, nodes } from "./catalog";
 import CropImage from "./CropImage";
 import { loadAnalysis } from "./analysis";
+import { MathText } from "./MathText";
 const demo: Draft = {
   ...baseDemo,
   title: "求函数 g(x) = log₂(x − 4) 的定义域。",
@@ -36,7 +37,10 @@ async function openImage(file: File) {
     if (archivedTypes.has(file.type)) return await dataURL(file);
     // The archive stores static images. Convert other decodable formats.
     const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
+    const scale = Math.min(
+      1,
+      4096 / Math.max(image.naturalWidth, image.naturalHeight),
+    );
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
     const context = canvas.getContext("2d");
@@ -60,6 +64,7 @@ export default function Scan({
     [cropped, setCropped] = useState(false);
   const [api, setApi] = useState(window.traceAnalysis);
   const [analyzing, setAnalyzing] = useState(false);
+  const [note, setNote] = useState("");
   const [draft, setDraft] = useState<Draft>({ ...empty }),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -75,6 +80,7 @@ export default function Scan({
     setImage("");
     setDigest("");
     setDraft({ ...empty });
+    setNote("");
     setSample(false);
     setCropped(false);
     setAnalyzing(false);
@@ -88,7 +94,10 @@ export default function Scan({
       return;
     }
     try {
-      const [url, buf] = await Promise.all([openImage(file), file.arrayBuffer()]);
+      const [url, buf] = await Promise.all([
+        openImage(file),
+        file.arrayBuffer(),
+      ]);
       const hash = await crypto.subtle.digest("SHA-256", buf);
       if (current !== ticket.current) return;
       setDigest(
@@ -98,7 +107,10 @@ export default function Scan({
       );
       setImage(url);
     } catch {
-      if (current === ticket.current) setMessage("无法解码这张图片。请确认文件完整，或另存为 JPG 或 PNG 后重试。");
+      if (current === ticket.current)
+        setMessage(
+          "无法解码这张图片。请确认文件完整，或另存为 JPG 或 PNG 后重试。",
+        );
     }
   }
   useEffect(() => {
@@ -119,13 +131,18 @@ export default function Scan({
   useEffect(() => {
     let active = true;
     if (!window.traceAnalysis) {
-      void loadAnalysis().then((service) => {
-        if (active) setApi(service);
-      }, () => {
-        if (active) setApi(undefined);
-      });
+      void loadAnalysis().then(
+        (service) => {
+          if (active) setApi(service);
+        },
+        () => {
+          if (active) setApi(undefined);
+        },
+      );
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [settingsRevision]);
   async function analyze() {
     if (!api || !cropped || busy || cancel.current) return;
@@ -136,7 +153,10 @@ export default function Scan({
     setAnalyzing(true);
     setMessage("");
     try {
-      const result = await api.analyze({ image, nodes }, controller.signal);
+      const result = await api.analyze(
+        { image, nodes, note: note.trim() },
+        controller.signal,
+      );
       if (current !== ticket.current) return;
       controller.signal.throwIfAborted();
       if (
@@ -150,9 +170,13 @@ export default function Scan({
       setMessage("请对照原图核对建议，再确认归档。");
     } catch (err) {
       if (current === ticket.current) {
-        setMessage(controller.signal.aborted
-          ? "已取消分析。可继续手动录入。"
-          : err instanceof Error ? err.message : "分析未完成，可重试或手动录入。");
+        setMessage(
+          controller.signal.aborted
+            ? "已取消分析。可继续手动录入。"
+            : err instanceof Error
+              ? err.message
+              : "分析未完成，可重试或手动录入。",
+        );
       }
     } finally {
       if (cancel.current === controller) cancel.current = null;
@@ -234,8 +258,9 @@ export default function Scan({
                 try {
                   const hash = await crypto.subtle.digest(
                     "SHA-256",
-                    Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (ch) =>
-                      ch.charCodeAt(0),
+                    Uint8Array.from(
+                      atob(url.slice(url.indexOf(",") + 1)),
+                      (ch) => ch.charCodeAt(0),
                     ),
                   );
                   if (current !== ticket.current) return;
@@ -289,12 +314,28 @@ export default function Scan({
               ? "内置示例，可修改后归档。"
               : api
                 ? cropped
-                  ? "请核对左侧裁剪图并遮去姓名等个人信息。点击发送后，该裁剪图将发给 DeepSeek。"
+                  ? "请核对裁剪图并遮去姓名等个人信息。点击发送后，裁剪图和填写的备注将发给 DeepSeek。"
                   : "可手动录入，或先框选并应用裁剪，再选择是否发送给 DeepSeek。"
                 : "本地手动模式 · 可录入题干、步骤与判断。"}
           </p>
-          {cropped && api && (
-            analyzing ? (
+          {image && api && (
+            <label>
+              给 AI 的备注（选填）
+              <span className="field-frame">
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  disabled={busy}
+                  placeholder="例如：只分析第 2 问，蓝笔是我的订正"
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </span>
+            </label>
+          )}
+          {cropped &&
+            api &&
+            (analyzing ? (
               <button type="button" onClick={() => cancel.current?.abort()}>
                 取消分析
               </button>
@@ -302,8 +343,7 @@ export default function Scan({
               <button type="button" disabled={busy} onClick={analyze}>
                 同意发送裁剪图给 DeepSeek 并分析
               </button>
-            )
-          )}
+            ))}
           <fieldset disabled={!editing || busy}>
             {(
               [
@@ -328,6 +368,26 @@ export default function Scan({
                 </span>
               </label>
             ))}
+            {Object.values(draft).some((value) => /\$|\\[(\[]/.test(value)) && (
+              <details className="formula-preview" open>
+                <summary>公式预览</summary>
+                {[
+                  ["题干", draft.title],
+                  ["步骤", draft.steps],
+                  ["错因", draft.reason],
+                  ["方法卡", draft.method],
+                ]
+                  .filter(([, value]) => value)
+                  .map(([label, value]) => (
+                    <div key={label}>
+                      <strong>{label}</strong>
+                      <p>
+                        <MathText text={value} />
+                      </p>
+                    </div>
+                  ))}
+              </details>
+            )}
             <label>
               归档节点
               <span className="field-frame">
@@ -338,7 +398,11 @@ export default function Scan({
                 >
                   {chapters.map(({ name, nodes: topics }) => (
                     <optgroup key={name} label={name}>
-                      {topics.map((n) => <option key={n.id} value={n.id}>{n.id} · {n.name}</option>)}
+                      {topics.map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.id} · {n.name}
+                        </option>
+                      ))}
                     </optgroup>
                   ))}
                 </select>
