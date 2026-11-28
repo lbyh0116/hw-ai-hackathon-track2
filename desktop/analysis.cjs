@@ -6,6 +6,7 @@ const maxReplyBytes = 64 * 1024;
 const pngPrefix = "data:image/png;base64,";
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const nodeIds = new Set(course.flatMap(({ nodes }) => nodes.map(([id]) => id)));
+nodeIds.add("M4");
 const limits = { title: 4000, steps: 8000, reason: 2000, method: 2000, node: 8 };
 const keys = Object.keys(limits);
 const prompt = [
@@ -20,7 +21,7 @@ const prompt = [
   "逐小问独立检算，保留已经做对的思路。reason 指明最早一处可确认的错误，附上位置、可辨认的原式或结论以及正确关系。局部笔迹不清时，只跳过依赖那一段的判断。若只看出结果不一致，可指出哪里需要复核，勿编造错误步骤。",
   "没有可核实的错误时 reason 留空。如果题意足够清楚，即使没有学生步骤或错因无法确认，也可在 method 给出有条件、可迁移的方法和自检点；题意不足时 method 留空。把订正写在 reason 或 method，不写入 steps。",
   "method 只写能跨题复用的步骤与适用条件。不要带入原题的数字、式子、专用变量、图形标号或答案；原题级核算放在 reason。",
-  "优先按已确认的主要错误对应到具体知识点。没有可确认的错误时，按决定解法的主考点归类；多小问没有单一主线时用 M3。",
+  "优先按已确认的主要错误对应到具体知识点。没有可确认的错误时，按决定解法的主考点归类；综合题选择最能解释主要困难的一项。",
   "题头和题意冲突时以题意为准。无法根据图中内容判断时用 M4，不猜测。",
   "合法节点按章列出：" + course.map(({ name, nodes }) =>
     name + "：" + nodes.map(([id, topic]) => id + " " + topic).join("、"),

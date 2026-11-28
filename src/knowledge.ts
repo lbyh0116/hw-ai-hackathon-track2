@@ -19,8 +19,6 @@ const chapterMethods = [
   "先分清按类相加和按步相乘，判断顺序是否重要，再检查是否有重复或遗漏。",
   "先明确样本空间和事件条件。选择分布前核对独立性及是否放回，最后检查概率和。",
   "先确认抽样方式和统计量的含义，再解释模型结论及其适用范围。",
-  "先分解小问并明确各量的含义，列出假设和条件，再用题意复核模型或结论。",
-  "先写明变换前后对象及适用范围，完成计算后回代检验。",
 ];
 const topicMethods: Readonly<Record<string, string>> = {
   A2: "交集要求元素同时属于各集合，并集要求至少属于一个集合；取补集前先确认全集。",
@@ -32,7 +30,6 @@ const topicMethods: Readonly<Record<string, string>> = {
 
 export function knowledgeCards(problems: Problem[]) {
   return nodes.flatMap((node) => {
-    if (node.id === "M4") return [];
     const sources = problems.filter(
       (problem) => problem.node === node.id && problem.method.trim(),
     );

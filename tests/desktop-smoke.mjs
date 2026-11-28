@@ -35,6 +35,10 @@ async function importAndCrop(p, png) {
 
 let { app, p } = await launch();
 try {
+  assert.equal(
+    await p.getByLabel("章节", { exact: true }).locator("option").count(),
+    16,
+  );
   await p.getByRole("searchbox", { name: "搜索全部知识点" }).fill("二面角");
   await p.getByRole("button", { name: /G9.*二面角/ }).click();
   await p.getByRole("heading", { name: "线面角与二面角" }).waitFor();
@@ -105,7 +109,8 @@ try {
   await importAndCrop(p, png);
   await p.getByLabel("题干", { exact: true }).fill("其他档案同一张图");
   await p.getByRole("button", { name: "确认归档" }).click();
-  await p.getByRole("heading", { name: "知识地图" }).waitFor();
+  await archive.getByRole("heading", { name: "其他档案同一张图" }).waitFor();
+  await archive.getByText("待归类", { exact: true }).waitFor();
   await p.getByRole("button", { name: "隔离档案" }).click();
   await p
     .getByRole("dialog", { name: "学习档案" })

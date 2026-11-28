@@ -51,7 +51,10 @@ export async function loadAnalysis(): Promise<AnalysisService | undefined> {
         signal.throwIfAborted();
         if (!reply.ok)
           throw Error(messages[reply.code] ?? "分析未完成，可重试或手动录入。");
-        if (!nodes.some(({ id }) => id === reply.draft.node)) {
+        if (
+          reply.draft.node !== "M4" &&
+          !nodes.some(({ id }) => id === reply.draft.node)
+        ) {
           throw Error(messages.result);
         }
         return reply.draft;

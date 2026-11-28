@@ -120,6 +120,7 @@ function App() {
     }));
   }
   async function archive(d: Capture) {
+    const id = crypto.randomUUID();
     await updateProblems((items) => {
       if (
         items.some(
@@ -132,7 +133,7 @@ function App() {
       return [
         {
           ...d,
-          id: crypto.randomUUID(),
+          id,
           added: localDay(),
           due: localDay(),
           stage: 0,
@@ -141,13 +142,19 @@ function App() {
         ...items,
       ];
     });
+    const node = nodes.find((n) => n.id === d.node);
+    if (!node) {
+      openProblem(id);
+      setToast("已保存到错题库 · 待归类");
+      return;
+    }
     pendingEvidence.current =
       document
         .querySelector(".crop-frame,.sample-paper")
         ?.getBoundingClientRect() ?? null;
     select(d.node);
     navigate("map");
-    setToast("已归档到 " + nodes.find((n) => n.id === d.node)?.name);
+    setToast("已归档到 " + node.name);
   }
   const openProblem = (id: string) => {
     navigate("problems");
@@ -398,8 +405,12 @@ function App() {
                           className="archive-sheet paper"
                         >
                           <small className="eyebrow">
-                            {item.node} ·{" "}
-                            {nodes.find((n) => n.id === item.node)?.name}
+                            {item.node === "M4"
+                              ? "待归类"
+                              : item.node +
+                                " · " +
+                                (nodes.find((n) => n.id === item.node)?.name ??
+                                  "旧分类")}
                           </small>
                           <h2>
                             <MathText text={item.title} />

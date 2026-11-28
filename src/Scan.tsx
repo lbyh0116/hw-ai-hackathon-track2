@@ -396,6 +396,7 @@ export default function Scan({
                   value={draft.node}
                   onChange={(e) => setDraft({ ...draft, node: e.target.value })}
                 >
+                  <option value="M4">待归类</option>
                   {chapters.map(({ name, nodes: topics }) => (
                     <optgroup key={name} label={name}>
                       {topics.map((n) => (
