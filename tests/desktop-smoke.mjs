@@ -35,6 +35,20 @@ async function importAndCrop(p, png) {
 
 let { app, p } = await launch();
 try {
+  await p.getByText("章节总览", { exact: true }).click();
+  await p
+    .locator(".chapter-overview")
+    .getByRole("button", { name: /立体几何/ })
+    .click();
+  await p.getByRole("heading", { name: "空间几何体与直观图" }).waitFor();
+  await p.getByRole("button", { name: "复习路线", exact: true }).click();
+  await p.getByLabel("本次可用时间").selectOption("3");
+  await p
+    .getByRole("button", { name: /今日到期/ })
+    .getByText(/1 个问题/)
+    .waitFor();
+  await p.getByRole("button", { name: "知识地图", exact: true }).click();
+  await p.getByRole("heading", { name: "知识地图" }).waitFor();
   assert.equal(
     await p.getByLabel("章节", { exact: true }).locator("option").count(),
     16,
@@ -175,6 +189,26 @@ try {
     .getByRole("article", { name: "错题详情" })
     .getByText("I4 · 基本不等式")
     .waitFor();
+  const backup = await p.evaluate(
+    async () => (await window.traceDesktop.loadWorkspace()).workspace,
+  );
+  await p.getByRole("button", { name: "设置", exact: true }).click();
+  await p
+    .getByLabel("导入备份")
+    .setInputFiles({
+      name: "trace.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+  await p.getByText("已导入学习档案。").waitFor();
+  await p.getByRole("button", { name: "关闭设置" }).click();
+  await p.getByText("删除错题", { exact: true }).click();
+  await p.getByRole("button", { name: "确认删除错题" }).click();
+  await p.getByText("错题已删除", { exact: true }).waitFor();
+  assert.equal(
+    await p.getByRole("button", { name: /已校正的基本不等式题/ }).count(),
+    0,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Desktop verified: offline profile, image, duplicate prevention, profile isolation, method source, variant, restart and review history.",

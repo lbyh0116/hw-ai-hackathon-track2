@@ -33,6 +33,7 @@ export default function Atlas({
   openProblem,
 }: Props) {
   const [list, setList] = useState(false);
+  const [overview, setOverview] = useState(false);
   const [search, setSearch] = useState("");
   const node = nodes.find((n) => n.id === selected)!;
   const chapter = chapters[node.section];
@@ -76,6 +77,35 @@ export default function Atlas({
           </div>
         ))}
       </div>
+      <details
+        className="chapter-overview"
+        open={overview}
+        onToggle={(event) => setOverview(event.currentTarget.open)}
+      >
+        <summary>章节总览</summary>
+        <div className="node-list">
+          {chapters.map(({ name, nodes: topics }) => {
+            const active = topics.reduce(
+              (sum, topic) => sum + count(topic.id),
+              0,
+            );
+            return (
+              <button
+                key={name}
+                onClick={() => {
+                  select(
+                    topics.find((topic) => count(topic.id))?.id ?? topics[0].id,
+                  );
+                  setSearch("");
+                  setOverview(false);
+                }}
+              >
+                {name} · {active} 项待巩固
+              </button>
+            );
+          })}
+        </div>
+      </details>
       <div className="atlas-layout">
         <section className="map-panel">
           <div className="panelbar">

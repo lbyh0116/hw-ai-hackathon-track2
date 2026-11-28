@@ -5,7 +5,7 @@ import {
   CornerDownRight,
   Route as RouteIcon,
 } from "./PixelIcons";
-import { nodes, sections } from "./catalog";
+import { planRoutes } from "./reviewPlan";
 import { exerciseFor, matchesAnswer } from "./exercises";
 import { MathText } from "./MathText";
 import { localDay, type Profile, type ReviewEvent } from "./domain";
@@ -55,20 +55,16 @@ export default function Review({
     [feedback, setFeedback] = useState(saved?.feedback || ""),
     [busy, setBusy] = useState(false);
   const p = profile.problems.find((v) => v.id === queue[index]);
-  const pool = profile.problems
-    .filter((v) => v.reason && v.stage < 4)
-    .sort((a, b) => a.due.localeCompare(b.due));
-  const routes = [
-    { name: "今日到期", items: pool.filter((v) => v.due <= localDay()) },
-    ...sections.map((name, i) => ({
-      name: name + "专项",
-      items: pool.filter(
-        (v) => nodes.find((n) => n.id === v.node)?.section === i,
-      ),
-    })),
-  ]
-    .filter((r) => r.items.length)
-    .slice(0, 3);
+  useEffect(() => {
+    if (index < queue.length && !p) {
+      setIndex(index + 1);
+      setAnswer("");
+      setHelp(false);
+      setFeedback("");
+    }
+  }, [index, p, queue.length]);
+  const [minutes, setMinutes] = useState(12);
+  const routes = planRoutes(profile.problems, localDay(), minutes);
   const [seed, setSeed] = useState(saved?.seed || 0);
   useEffect(() => {
     try {
@@ -129,7 +125,19 @@ export default function Review({
       </header>
       {!queue.length ? (
         <>
-          <p className="intro">按到期时间或知识领域，选择本次练习。</p>
+          <label>
+            本次可用时间{" "}
+            <select
+              value={minutes}
+              onChange={(e) => setMinutes(Number(e.target.value))}
+            >
+              {[3, 6, 12, 21, 30].map((value) => (
+                <option key={value} value={value}>
+                  {value} 分钟
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="routes">
             {routes.map((r) => (
               <button
@@ -146,6 +154,7 @@ export default function Review({
                 <p>
                   {r.items.length} 个问题 · 约 {r.items.length * 3} 分钟
                 </p>
+                <p>{r.description}</p>
                 <span>
                   开始复习 <ArrowRight />
                 </span>

@@ -5,10 +5,14 @@ export default function Settings({
   onClose,
   onChanged,
   onProfiles,
+  onExport,
+  onImport,
 }: {
   onClose: () => void;
   onChanged: () => void;
   onProfiles: () => void;
+  onExport: () => void;
+  onImport: (file: File) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const bridge = window.traceDesktop;
@@ -123,6 +127,34 @@ export default function Settings({
       <button type="button" onClick={onProfiles}>
         管理档案
       </button>
+      <hr />
+      <h3>档案备份</h3>
+      <p>包含错题图片和复习历史。导入会创建新档案。</p>
+      <div className="actions">
+        <button onClick={onExport}>导出备份</button>
+        <label>
+          导入备份
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={busy}
+            onChange={async (event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              setBusy(true);
+              try {
+                await onImport(file);
+                setMessage("已导入学习档案。");
+              } catch {
+                setMessage("导入失败，请选择有效的 TRACE 备份。");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </label>
+      </div>
     </dialog>
   );
 }

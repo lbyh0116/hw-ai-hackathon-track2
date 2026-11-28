@@ -31,6 +31,7 @@ import { store } from "./store";
 import { useButtonFeedback, landEvidence } from "./feedback";
 import { WeekActivity } from "./WeekActivity";
 import Settings from "./Settings";
+import { downloadBackup, restoreProfiles } from "./backup";
 import "./style.css";
 
 const pages = [
@@ -47,6 +48,7 @@ function App() {
   useButtonFeedback();
   const [settings, showSettings] = useState(false);
   const [settingsRevision, setSettingsRevision] = useState(0);
+  const [removing, setRemoving] = useState("");
   const [editingProblem, setEditingProblem] = useState("");
   const pendingEvidence = useRef<DOMRect | null>(null);
   const [preview, setPreview] = useState<Page | null>(null);
@@ -110,6 +112,7 @@ function App() {
     setPreview(null);
     setPage(to);
     setDetail("");
+    setRemoving("");
     setEditingProblem("");
     setQuery("");
     showProfiles(false);
@@ -384,7 +387,10 @@ function App() {
                             className="library-row"
                             aria-pressed={detail === p.id}
                             onClick={() => {
-                              if (detail !== p.id) setEditingProblem("");
+                              if (detail !== p.id) {
+                                setEditingProblem("");
+                                setRemoving("");
+                              }
                               setDetail(p.id);
                             }}
                           >
@@ -466,6 +472,56 @@ function App() {
                                   </p>
                                 </div>
                               ))}
+
+                              <details
+                                open={removing === item.id}
+                                onToggle={(event) => {
+                                  if (
+                                    !event.currentTarget.open &&
+                                    removing === item.id
+                                  )
+                                    setRemoving("");
+                                }}
+                              >
+                                <summary
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    setRemoving(
+                                      removing === item.id ? "" : item.id,
+                                    );
+                                  }}
+                                >
+                                  删除错题
+                                </summary>
+                                {removing === item.id && (
+                                  <div>
+                                    <p>删除这道错题及其复习记录？</p>
+                                    <button
+                                      disabled={writing.current}
+                                      onClick={async () => {
+                                        try {
+                                          await updateProblems((items) =>
+                                            items.filter(
+                                              (problem) =>
+                                                problem.id !== item.id,
+                                            ),
+                                          );
+                                          setDetail("");
+                                          setRemoving("");
+                                          setToast("错题已删除");
+                                        } catch {
+                                          /* Save error shown by commit. */
+                                        }
+                                      }}
+                                    >
+                                      确认删除错题
+                                    </button>
+                                    <button onClick={() => setRemoving("")}>
+                                      取消
+                                    </button>
+                                  </div>
+                                )}
+                              </details>
                               <h4>复习记录 · {item.events.length}</h4>
                               {item.events
                                 .slice()
@@ -515,6 +571,14 @@ function App() {
           <Settings
             onClose={() => showSettings(false)}
             onChanged={() => setSettingsRevision((revision) => revision + 1)}
+            onExport={() => downloadBackup(db)}
+            onImport={async (file) => {
+              const restored = await restoreProfiles(file);
+              await commit((data) => ({
+                ...data,
+                profiles: [...data.profiles, ...restored],
+              }));
+            }}
             onProfiles={() => {
               showSettings(false);
               showProfiles(true);
