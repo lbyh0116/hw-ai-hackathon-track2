@@ -5,7 +5,8 @@ import {
   CornerDownRight,
   Route as RouteIcon,
 } from "./PixelIcons";
-import { exerciseFor, nodes, normalizeAnswer, sections } from "./catalog";
+import { nodes, sections } from "./catalog";
+import { exerciseFor, matchesAnswer } from "./exercises";
 import { MathText } from "./MathText";
 import { localDay, type Profile, type ReviewEvent } from "./domain";
 export default function Review({
@@ -18,14 +19,31 @@ export default function Review({
   const sessionKey = "trace.review.v1." + profile.id;
   const [saved] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem(sessionKey) || "null") as {
+      const session = JSON.parse(
+        localStorage.getItem(sessionKey) || "null",
+      ) as {
         queue: string[];
         index: number;
         answer: string;
         help: boolean;
         feedback: string;
         seed: number;
+        node?: string;
       } | null;
+      const current =
+        session &&
+        profile.problems.find(
+          (problem) => problem.id === session.queue[session.index],
+        );
+      if (
+        session?.node &&
+        current &&
+        session.node !== current.node &&
+        !session.feedback
+      ) {
+        return { ...session, answer: "", help: false };
+      }
+      return session;
     } catch {
       return null;
     }
@@ -57,13 +75,21 @@ export default function Review({
       if (queue.length)
         localStorage.setItem(
           sessionKey,
-          JSON.stringify({ queue, index, answer, help, feedback, seed }),
+          JSON.stringify({
+            queue,
+            index,
+            answer,
+            help,
+            feedback,
+            seed,
+            node: p?.node,
+          }),
         );
       else localStorage.removeItem(sessionKey);
     } catch {
       /* The current session remains usable when storage is full. */
     }
-  }, [queue, index, answer, help, feedback, seed, sessionKey]);
+  }, [queue, index, answer, help, feedback, seed, sessionKey, p?.node]);
   const ex = p && exerciseFor(p.node, seed);
   function next() {
     setFeedback("");
@@ -181,18 +207,14 @@ export default function Review({
               {help && (
                 <p className="hint">
                   <CornerDownRight />
-                  <MathText text={p.method || ex?.hint || p.reason} />
+                  <MathText text={ex?.hint || p.method || p.reason} />
                 </p>
               )}
               {ex ? (
                 <button
                   className="primary"
                   disabled={!answer.trim() || busy}
-                  onClick={() =>
-                    finish(
-                      normalizeAnswer(answer) === normalizeAnswer(ex.answer),
-                    )
-                  }
+                  onClick={() => finish(matchesAnswer(ex, answer))}
                 >
                   核对答案
                 </button>

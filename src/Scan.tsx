@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
-import { chapters, demo as baseDemo, nodes } from "./catalog";
+import { demo as baseDemo, nodes } from "./catalog";
+import { TopicSelect } from "./TopicSelect";
 import CropImage from "./CropImage";
 import { loadAnalysis } from "./analysis";
 import { MathText } from "./MathText";
@@ -391,22 +392,10 @@ export default function Scan({
             <label>
               归档节点
               <span className="field-frame">
-                <select
-                  aria-label="归档节点"
+                <TopicSelect
                   value={draft.node}
-                  onChange={(e) => setDraft({ ...draft, node: e.target.value })}
-                >
-                  <option value="M4">待归类</option>
-                  {chapters.map(({ name, nodes: topics }) => (
-                    <optgroup key={name} label={name}>
-                      {topics.map((n) => (
-                        <option key={n.id} value={n.id}>
-                          {n.id} · {n.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                  onChange={(node) => setDraft({ ...draft, node })}
+                />
               </span>
             </label>
             <button className="primary" disabled={!draft.title.trim()}>

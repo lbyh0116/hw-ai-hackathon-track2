@@ -145,10 +145,36 @@ try {
 }
 ({ app, p } = await launch());
 try {
+  const archive = p.getByRole("article", { name: "错题详情" });
   await p.getByRole("button", { name: "验收档案" }).waitFor();
   await p.getByRole("button", { name: "个人错题库", exact: true }).click();
   await p.getByRole("button", { name: /测试题 log/ }).click();
   await p.getByText(/复习记录 · 1/).waitFor();
+  await archive.getByRole("button", { name: "编辑错题" }).click();
+  await archive.getByLabel("题干").fill("已校正的基本不等式题");
+  await archive.getByLabel("归档节点").selectOption("I4");
+  await archive.getByLabel("确认的错因").fill("需要检查等号能否成立");
+  await archive.getByRole("button", { name: "保存修改" }).click();
+  await archive
+    .getByRole("heading", { name: "已校正的基本不等式题" })
+    .waitFor();
+  await archive.getByText("复习记录 · 1").waitFor();
+  await archive.getByAltText("已归档原图").waitFor();
+  await p.getByRole("button", { name: "知识地图", exact: true }).click();
+  await p.getByRole("searchbox", { name: "搜索全部知识点" }).fill("I4");
+  await p.getByRole("button", { name: /I4.*基本不等式/ }).click();
+  await p.getByRole("button", { name: /需要检查等号能否成立/ }).click();
+  await archive
+    .getByRole("heading", { name: "已校正的基本不等式题" })
+    .waitFor();
+  await app.close();
+  ({ app, p } = await launch());
+  await p.getByRole("button", { name: "个人错题库", exact: true }).click();
+  await p.getByRole("button", { name: /已校正的基本不等式题/ }).click();
+  await p
+    .getByRole("article", { name: "错题详情" })
+    .getByText("I4 · 基本不等式")
+    .waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Desktop verified: offline profile, image, duplicate prevention, profile isolation, method source, variant, restart and review history.",

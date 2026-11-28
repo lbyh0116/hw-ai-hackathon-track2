@@ -20,6 +20,7 @@ import {
 } from "./PixelIcons";
 import { MathText } from "./MathText";
 import { knowledgeCards } from "./knowledge";
+import { ProblemEditor } from "./ProblemEditor";
 
 import Atlas from "./Atlas";
 import Scan, { type Capture } from "./Scan";
@@ -46,6 +47,7 @@ function App() {
   useButtonFeedback();
   const [settings, showSettings] = useState(false);
   const [settingsRevision, setSettingsRevision] = useState(0);
+  const [editingProblem, setEditingProblem] = useState("");
   const pendingEvidence = useRef<DOMRect | null>(null);
   const [preview, setPreview] = useState<Page | null>(null);
   const [db, setDb] = useState<Workspace>(),
@@ -108,6 +110,7 @@ function App() {
     setPreview(null);
     setPage(to);
     setDetail("");
+    setEditingProblem("");
     setQuery("");
     showProfiles(false);
   }
@@ -380,7 +383,10 @@ function App() {
                             key={p.id}
                             className="library-row"
                             aria-pressed={detail === p.id}
-                            onClick={() => setDetail(p.id)}
+                            onClick={() => {
+                              if (detail !== p.id) setEditingProblem("");
+                              setDetail(p.id);
+                            }}
                           >
                             <span className="code">{p.node}</span>
                             <div>
@@ -404,52 +410,80 @@ function App() {
                           aria-label="错题详情"
                           className="archive-sheet paper"
                         >
-                          <small className="eyebrow">
-                            {item.node === "M4"
-                              ? "待归类"
-                              : item.node +
-                                " · " +
-                                (nodes.find((n) => n.id === item.node)?.name ??
-                                  "旧分类")}
-                          </small>
-                          <h2>
-                            <MathText text={item.title} />
-                          </h2>
-                          {item.image && (
-                            <img
-                              className="detail-img"
-                              src={item.image}
-                              alt="已归档原图"
+                          {editingProblem === item.id ? (
+                            <ProblemEditor
+                              key={item.id}
+                              problem={item}
+                              cancel={() => setEditingProblem("")}
+                              save={async (draft) => {
+                                await updateProblems((items) =>
+                                  items.map((problem) =>
+                                    problem.id === item.id
+                                      ? { ...problem, ...draft }
+                                      : problem,
+                                  ),
+                                );
+                                setEditingProblem("");
+                                setToast("错题已更新");
+                              }}
                             />
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="archive-edit"
+                                onClick={() => setEditingProblem(item.id)}
+                              >
+                                编辑错题
+                              </button>
+                              <small className="eyebrow">
+                                {item.node === "M4"
+                                  ? "待归类"
+                                  : item.node +
+                                    " · " +
+                                    (nodes.find((n) => n.id === item.node)
+                                      ?.name ?? "旧分类")}
+                              </small>
+                              <h2>
+                                <MathText text={item.title} />
+                              </h2>
+                              {item.image && (
+                                <img
+                                  className="detail-img"
+                                  src={item.image}
+                                  alt="已归档原图"
+                                />
+                              )}
+                              {[
+                                ["解题步骤", item.steps],
+                                ["确认的错因", item.reason],
+                                ["个人方法", item.method],
+                              ].map(([k, v]) => (
+                                <div key={k}>
+                                  <h4>{k}</h4>
+                                  <p>
+                                    <MathText text={v || "待补充"} />
+                                  </p>
+                                </div>
+                              ))}
+                              <h4>复习记录 · {item.events.length}</h4>
+                              {item.events
+                                .slice()
+                                .reverse()
+                                .map((e, i) => (
+                                  <p key={i}>
+                                    {e.day}　
+                                    {
+                                      {
+                                        pass: "独立通过",
+                                        hint: "提示后通过",
+                                        miss: "需要巩固",
+                                      }[e.result]
+                                    }
+                                  </p>
+                                ))}
+                            </>
                           )}
-                          {[
-                            ["解题步骤", item.steps],
-                            ["确认的错因", item.reason],
-                            ["个人方法", item.method],
-                          ].map(([k, v]) => (
-                            <div key={k}>
-                              <h4>{k}</h4>
-                              <p>
-                                <MathText text={v || "待补充"} />
-                              </p>
-                            </div>
-                          ))}
-                          <h4>复习记录 · {item.events.length}</h4>
-                          {item.events
-                            .slice()
-                            .reverse()
-                            .map((e, i) => (
-                              <p key={i}>
-                                {e.day}　
-                                {
-                                  {
-                                    pass: "独立通过",
-                                    hint: "提示后通过",
-                                    miss: "需要巩固",
-                                  }[e.result]
-                                }
-                              </p>
-                            ))}
                         </article>
                       ) : (
                         <p className="empty">选择左侧错题查看详情。</p>
