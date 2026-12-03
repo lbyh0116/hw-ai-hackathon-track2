@@ -36,6 +36,14 @@ export type Profile = {
   name: string;
   grade: string;
   problems: Problem[];
+  study?: StudyOptions;
+};
+export type KnowledgeGroup = { topics: string[]; method: string };
+export type CustomChapter = { id: string; name: string; topics: string[] };
+export type StudyOptions = {
+  pack?: "full" | "foundation" | "advanced" | "custom";
+  chapters?: CustomChapter[];
+  knowledge?: KnowledgeGroup[];
 };
 export type Workspace = { version: 1; active: string; profiles: Profile[] };
 export interface AnalysisService {

@@ -139,7 +139,8 @@ try {
       .count(),
     0,
   );
-  await p.getByRole("button", { name: /查看关联错题/ }).click();
+  await p.getByText(/查看关联错题/).click();
+  await p.getByRole("button", { name: "查看来源 1" }).click();
   await archive.waitFor();
   await p.getByAltText("已归档原图").waitFor();
   await archive.locator(".katex").waitFor();

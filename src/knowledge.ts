@@ -1,5 +1,5 @@
 import { nodes } from "./catalog";
-import type { Problem } from "./domain";
+import type { KnowledgeGroup, Problem } from "./domain";
 
 // Reference strategies never interpolate archived problem text.
 const chapterMethods = [
@@ -28,20 +28,34 @@ const topicMethods: Readonly<Record<string, string>> = {
   G2: "求棱锥体积时用底面积乘垂直高度再除以三。若已知侧面面积，先用侧面内的一组底和对应高求尺度，再单独找棱锥高。",
 };
 
-export function knowledgeCards(problems: Problem[]) {
-  return nodes.flatMap((node) => {
-    const sources = problems.filter(
-      (problem) => problem.node === node.id && problem.method.trim(),
-    );
-    return sources.length
-      ? [
-          {
-            node,
-            method: topicMethods[node.id] ?? chapterMethods[node.section],
-            sourceId: sources[0].id,
-            count: sources.length,
-          },
-        ]
-      : [];
-  });
+export function knowledgeCards(
+  problems: Problem[],
+  groups: KnowledgeGroup[] = [],
+) {
+  const customized = new Set(groups.flatMap((group) => group.topics));
+  const defaults = nodes
+    .filter(
+      (node) =>
+        !customized.has(node.id) &&
+        problems.some(
+          (problem) => problem.node === node.id && problem.method.trim(),
+        ),
+    )
+    .map((node) => ({
+      topics: [node.id],
+      method: topicMethods[node.id] ?? chapterMethods[node.section],
+    }));
+  return [...groups, ...defaults].map((group) => ({
+    ...group,
+    id: group.topics[0],
+    title: group.topics
+      .map((id) => nodes.find((node) => node.id === id)?.name ?? id)
+      .join(" / "),
+    sourceIds: problems
+      .filter(
+        (problem) =>
+          group.topics.includes(problem.node) && problem.method.trim(),
+      )
+      .map((problem) => problem.id),
+  }));
 }

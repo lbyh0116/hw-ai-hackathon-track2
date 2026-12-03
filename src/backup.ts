@@ -64,6 +64,7 @@ export async function restoreProfiles(file: File): Promise<Profile[]> {
       name: profile.name + "（导入）",
       grade: profile.grade,
       id: crypto.randomUUID(),
+      ...(profile.study === undefined ? {} : { study: profile.study }),
       problems: profile.problems.map((p) => ({
         ...p,
         id: crypto.randomUUID(),

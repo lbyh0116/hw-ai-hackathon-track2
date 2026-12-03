@@ -16,8 +16,8 @@
 | --- | --- | --- |
 | 已开发，待真实 API 验收 | [#6 逐行证据和跨章关联](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/6) | 已支持原图证据定位与手动重画，最多两个关联考点可校对和回查。模拟与迁移测试通过，待用手写原稿验证真实 API 的定位精度。 |
 | 答辩优先 | [#5 演示、海报和 Windows 验收](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/5) | 第二台 Windows 走通导入、校对、归档、重启回读与离线复习，交付海报及完整录屏。 |
-| 后续迭代 | [#7 知识卡编辑和合并](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/7) | 能保存通用方法、合并同类卡并保留来源。 |
-| 后续迭代 | [#8 课程包和先修连线](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/8) | 分阶段与自定义课程可切换，原档案不丢失，跨章关系可导航。 |
+| 已实现 | [#7 知识卡编辑和合并](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/7) | 可编辑和合并通用方法。删除一条来源后仍可打开其余错题，备份可恢复。 |
+| 已实现 | [#8 课程包和先修连线](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/8) | 已支持基础、进阶、综合和自定义课包。自定义章节可增建和重命名，先修图例可跳转两端，课包随档案备份。 |
 | 后续迭代 | [#9 同类题检索和变式](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/9) | 优先补充离线核对题库和验证题型。公开资源检索另行验收来源与使用范围。 |
 
 #1–#4 保留初始里程碑与验收记录，未验收的部分继续通过上表追踪。其他平台安装包、完整分析缓存与任务恢复属于后续扩展。

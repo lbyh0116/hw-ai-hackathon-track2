@@ -2038,3 +2038,42 @@ nav button:not(.active):hover {
   background: #caff0020;
   box-shadow: 0 0 0 1px #252821;
 }
+
+.course-builder {
+  padding: 12px;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+}
+.course-builder li {
+  margin-bottom: 4px;
+}
+.method form {
+  min-width: 0;
+}
+.method fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.method textarea {
+  width: 100%;
+  resize: vertical;
+}
+.prerequisite-links {
+  margin-bottom: 16px;
+}
+.prerequisite-links > div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 5px;
+  align-items: center;
+  margin-top: 8px;
+}
+.prerequisite-links button {
+  font-size: 11px;
+  padding: 5px;
+}
+.prerequisite-links span {
+  color: var(--lime);
+}

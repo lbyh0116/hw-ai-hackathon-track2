@@ -1,3 +1,4 @@
+import { prerequisites } from "./curriculum";
 import { nodes, sections } from "./catalog";
 import type { Problem } from "./domain";
 
@@ -6,19 +7,6 @@ const causes = [
   ["运算与化简", /算错|计算|运算|符号|化简|系数/],
   ["概念与方法", /混淆|概念|公式|定理|误用/],
 ] as const;
-
-const prerequisites: Record<string, string[]> = {
-  F3: ["E4", "F2"],
-  I4: ["I1"],
-  G2: ["G5"],
-  G9: ["G6", "G7"],
-  Q6: ["L2", "Q1"],
-  D4: ["D3", "F6"],
-  D5: ["D4"],
-  P7: ["P4", "K3"],
-  P9: ["K3", "P2"],
-  N6: ["N2", "N3"],
-};
 
 export function planRoutes(problems: Problem[], day: string, minutes: number) {
   const pool = problems

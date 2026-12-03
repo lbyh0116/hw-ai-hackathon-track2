@@ -3,6 +3,7 @@ const path = require("node:path");
 const { createHash, randomUUID } = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const { validAnnotation } = require("./evidence.cjs");
+const { validStudy } = require("./study-options.cjs");
 
 const imageTypes = { png: "png", jpeg: "jpg", webp: "webp" };
 const extensions = { png: "png", jpg: "jpeg", webp: "webp" };
@@ -16,7 +17,8 @@ function validate(workspace) {
     throw Error("Invalid workspace");
   }
   for (const profile of workspace.profiles) {
-    if (!textFields(profile, ["id", "name", "grade"]) || !Array.isArray(profile.problems)) {
+    if (!textFields(profile, ["id", "name", "grade"]) || !Array.isArray(profile.problems) ||
+        (profile.study !== undefined && !validStudy(profile.study))) {
       throw Error("Invalid profile");
     }
     for (const problem of profile.problems) {
@@ -111,7 +113,7 @@ function openWorkspace(directory) {
   try {
     db.exec("PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 3000");
     const schema = db.prepare("PRAGMA user_version").get().user_version;
-    if (schema > 2) throw Error("Unsupported SQLite schema");
+    if (schema > 3) throw Error("Unsupported SQLite schema");
     if (schema === 0) transaction(() => db.exec(`
       CREATE TABLE profile (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, grade TEXT NOT NULL, position INTEGER NOT NULL
@@ -138,6 +140,9 @@ function openWorkspace(directory) {
     if (schema < 2) transaction(() => db.exec(
       "ALTER TABLE problem ADD COLUMN annotation TEXT; PRAGMA user_version = 2;"
     ));
+    if (schema < 3) transaction(() => db.exec(
+      "ALTER TABLE profile ADD COLUMN study TEXT; PRAGMA user_version = 3;"
+    ));
   } catch (error) {
     db.close();
     throw error;
@@ -145,14 +150,14 @@ function openWorkspace(directory) {
 
   const getActive = db.prepare("SELECT active FROM workspace WHERE singleton = 1");
   const setActive = db.prepare("INSERT INTO workspace VALUES (1, ?)");
-  const getProfiles = db.prepare("SELECT id, name, grade FROM profile ORDER BY position");
+  const getProfiles = db.prepare("SELECT id, name, grade, study FROM profile ORDER BY position");
   const getProblems = db.prepare(
     "SELECT id, title, steps, reason, method, node, added, due, stage, digest, image, annotation FROM problem WHERE profile = ? ORDER BY position",
   );
   const getEvents = db.prepare(
     "SELECT day, result, variant FROM review_event WHERE profile = ? AND problem = ? ORDER BY position",
   );
-  const addProfile = db.prepare("INSERT INTO profile VALUES (?, ?, ?, ?)");
+  const addProfile = db.prepare("INSERT INTO profile VALUES (?, ?, ?, ?, ?)");
   const addProblem = db.prepare("INSERT INTO problem VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const addEvent = db.prepare("INSERT INTO review_event VALUES (?, ?, ?, ?, ?, ?)");
 
@@ -162,8 +167,9 @@ function openWorkspace(directory) {
     if (row.active === null) return { initialized: true, workspace: null };
 
     const cachedImages = new Map();
-    const profiles = getProfiles.all().map((profile) => ({
+    const profiles = getProfiles.all().map(({ study, ...profile }) => ({
       ...profile,
+      ...(study ? { study: JSON.parse(study) } : {}),
       problems: getProblems.all(profile.id).map(({ digest: oldDigest, image, annotation, ...problem }) => {
         if (image && !cachedImages.has(image)) cachedImages.set(image, images.get(image));
         return {
@@ -185,7 +191,8 @@ function openWorkspace(directory) {
     db.exec("DELETE FROM workspace; DELETE FROM profile");
     const cachedImages = new Map();
     workspace.profiles.forEach((profile, profilePosition) => {
-      addProfile.run(profile.id, profile.name, profile.grade, profilePosition);
+      addProfile.run(profile.id, profile.name, profile.grade, profilePosition,
+        profile.study ? JSON.stringify(profile.study) : null);
       profile.problems.forEach((problem, problemPosition) => {
         if (problem.image !== undefined && !cachedImages.has(problem.image)) {
           cachedImages.set(problem.image, images.put(problem.image));

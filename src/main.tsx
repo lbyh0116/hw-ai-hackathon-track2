@@ -19,6 +19,9 @@ import {
   X,
 } from "./PixelIcons";
 import { MathText } from "./MathText";
+import { KnowledgeCards } from "./KnowledgeCards";
+import { CourseEditor } from "./CourseEditor";
+import { curriculum } from "./curriculum";
 import { knowledgeCards } from "./knowledge";
 import { EvidenceOverlay } from "./EvidenceOverlay";
 import { ProblemEditor } from "./ProblemEditor";
@@ -73,6 +76,16 @@ function App() {
         await store.save(data);
       }
       latest.current = data;
+      const activeProfile = data.profiles.find(
+        (profile) => profile.id === data.active,
+      );
+      const initial = curriculum(activeProfile?.study);
+      if (
+        !initial.some((chapter) =>
+          chapter.nodes.some((node) => node.id === "F3"),
+        )
+      )
+        select(initial[0]?.nodes[0]?.id ?? "F3");
       setDb(data);
     })().catch(() => setError("本地档案读取失败，请检查存储空间后重新打开。"));
   }, []);
@@ -176,9 +189,9 @@ function App() {
       nodes.find((n) => n.id === p.node)?.name
     ).includes(query),
   );
-  const knowledge = knowledgeCards(profile.problems);
-  const cards = knowledge.filter(({ node, method }) =>
-    (node.name + method).includes(query),
+  const knowledge = knowledgeCards(profile.problems, profile.study?.knowledge);
+  const cards = knowledge.filter(({ title, method }) =>
+    (title + method).includes(query),
   );
   const pageIndex = pages.findIndex(([id]) => id === page);
   const serial = String(pageIndex + 1).padStart(3, "0");
@@ -569,21 +582,22 @@ function App() {
                       )}
                     </div>
                   ) : (
-                    <div className="card-grid">
-                      {cards.map(({ node, method, sourceId, count }) => (
-                        <article className="method" key={node.id}>
-                          <BookOpen />
-                          <h3>{node.name}</h3>
-                          <p>{method}</p>
-                          <button onClick={() => openProblem(sourceId)}>
-                            查看关联错题 · {count} 道 <ArrowUpRight />
-                          </button>
-                        </article>
-                      ))}
-                      {!cards.length && (
-                        <p className="empty">没有匹配的方法卡。</p>
-                      )}
-                    </div>
+                    <KnowledgeCards
+                      cards={cards}
+                      allCards={knowledge}
+                      groups={profile.study?.knowledge ?? []}
+                      openProblem={openProblem}
+                      save={async (knowledge) =>
+                        commit((data) => ({
+                          ...data,
+                          profiles: data.profiles.map((item) =>
+                            item.id === profile.id
+                              ? { ...item, study: { ...item.study, knowledge } }
+                              : item,
+                          ),
+                        }))
+                      }
+                    />
                   )}
                 </>
               )}
@@ -632,6 +646,13 @@ function App() {
                   key={p.id}
                   onClick={async () => {
                     await commit((d) => ({ ...d, active: p.id }));
+                    const active = curriculum(p.study);
+                    if (
+                      !active.some((chapter) =>
+                        chapter.nodes.some((node) => node.id === selected),
+                      )
+                    )
+                      select(active[0]?.nodes[0]?.id ?? "F3");
                     navigate("map");
                   }}
                 >
@@ -639,6 +660,29 @@ function App() {
                   {p.name} · {p.grade}数学 {p.id === profile.id && <Check />}
                 </button>
               ))}
+              <hr />
+              <details>
+                <summary>管理课程包</summary>
+                <CourseEditor
+                  key={profile.id}
+                  study={profile.study}
+                  save={async (study) => {
+                    await commit((data) => ({
+                      ...data,
+                      profiles: data.profiles.map((item) =>
+                        item.id === profile.id ? { ...item, study } : item,
+                      ),
+                    }));
+                    const active = curriculum(study);
+                    if (
+                      !active.some((ch) =>
+                        ch.nodes.some((n) => n.id === selected),
+                      )
+                    )
+                      select(active[0].nodes[0].id);
+                  }}
+                />
+              </details>
               <hr />
               <form
                 onSubmit={async (e) => {
@@ -650,10 +694,24 @@ function App() {
                     active: id,
                     profiles: [
                       ...d.profiles,
-                      { id, name: name.trim(), grade, problems: [] },
+                      {
+                        id,
+                        name: name.trim(),
+                        grade,
+                        problems: [],
+                        study: {
+                          pack:
+                            grade === "高一"
+                              ? "foundation"
+                              : grade === "高二"
+                                ? "advanced"
+                                : "full",
+                        },
+                      },
                     ],
                   }));
                   setName("");
+                  if (grade === "高二") select("G1");
                   navigate("map");
                 }}
               >

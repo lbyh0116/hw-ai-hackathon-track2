@@ -11,6 +11,7 @@ import {
 } from "./PixelIcons";
 import { SkillMap } from "./SkillMap";
 import { MathText } from "./MathText";
+import { curriculum, prerequisites, packLabels } from "./curriculum";
 import { nodes, chapters, sections, colors } from "./catalog";
 import { localDay, type Profile } from "./domain";
 
@@ -33,10 +34,29 @@ export default function Atlas({
   openProblem,
 }: Props) {
   const [list, setList] = useState(false);
+  const [preferredChapter, setPreferredChapter] = useState(-1);
   const [overview, setOverview] = useState(false);
   const [search, setSearch] = useState("");
   const node = nodes.find((n) => n.id === selected)!;
-  const chapter = chapters[node.section];
+  const available = curriculum(profile.study);
+  const contains = (chapter: (typeof chapters)[number] | undefined) =>
+    chapter?.nodes.some((topic) => topic.id === selected);
+  const chosen = contains(available[preferredChapter])
+    ? preferredChapter
+    : available.findIndex(contains);
+  const chapter = available[chosen] ?? chapters[node.section];
+  const crossLinks = Object.entries(prerequisites).flatMap(([target, ids]) =>
+    ids.flatMap((id) => {
+      const from = nodes.find((topic) => topic.id === id),
+        to = nodes.find((topic) => topic.id === target);
+      return from &&
+        to &&
+        from.section !== to.section &&
+        (from.id === selected || to.id === selected)
+        ? [{ from, to }]
+        : [];
+    }),
+  );
   const query = search.trim().toLowerCase();
   const matching = query
     ? nodes.filter((item) =>
@@ -85,16 +105,18 @@ export default function Atlas({
         onToggle={(event) => setOverview(event.currentTarget.open)}
       >
         <summary>章节总览</summary>
+        <p>{packLabels[profile.study?.pack ?? "full"]}</p>
         <div className="node-list">
-          {chapters.map(({ name, nodes: topics }) => {
+          {available.map(({ name, nodes: topics }, index) => {
             const active = topics.reduce(
               (sum, topic) => sum + count(topic.id),
               0,
             );
             return (
               <button
-                key={name}
+                key={index}
                 onClick={() => {
+                  setPreferredChapter(index);
                   select(
                     topics.find((topic) => count(topic.id))?.id ?? topics[0].id,
                   );
@@ -128,14 +150,20 @@ export default function Atlas({
               <span className="field-frame">
                 <select
                   aria-label="章节"
-                  value={node.section}
+                  value={chosen}
                   onChange={(event) => {
-                    select(chapters[Number(event.target.value)].nodes[0].id);
+                    const index = Number(event.target.value);
+                    if (index < 0) return;
+                    setPreferredChapter(index);
+                    select(available[index].nodes[0].id);
                     setSearch("");
                   }}
                 >
-                  {chapters.map(({ name, nodes: topics }, index) => (
-                    <option key={name} value={index}>
+                  {chosen < 0 && (
+                    <option value={-1}>{chapter.name} · 课包外查看</option>
+                  )}
+                  {available.map(({ name, nodes: topics }, index) => (
+                    <option key={index} value={index}>
                       {name} ·{" "}
                       {topics.reduce(
                         (total, topic) => total + count(topic.id),
@@ -177,8 +205,8 @@ export default function Atlas({
             </div>
           ) : (
             <SkillMap
-              key={node.section}
-              section={node.section}
+              key={chapter.name + ":" + chapter.nodes[0].id}
+              chapter={chapter}
               {...{ selected, select, count, onSelectedMount }}
             />
           )}
@@ -212,6 +240,18 @@ export default function Atlas({
               {count(node.id)} 个待巩固问题 · {problems.length} 道关联错题
             </p>
             <hr />
+            {!!crossLinks.length && (
+              <section className="prerequisite-links" aria-label="跨章先修连线">
+                <strong>跨章先修连线</strong>
+                {crossLinks.map(({ from, to }) => (
+                  <div key={from.id + ":" + to.id}>
+                    <button onClick={() => select(from.id)}>{from.name}</button>
+                    <span aria-label="先修方向">⇢</span>
+                    <button onClick={() => select(to.id)}>{to.name}</button>
+                  </div>
+                ))}
+              </section>
+            )}
             <strong>关联记录</strong>
             {problems.length === 0 ? (
               <p className="muted">这个节点还没有错题。</p>

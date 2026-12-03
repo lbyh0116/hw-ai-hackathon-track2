@@ -87,7 +87,7 @@ test("upgrades an existing SQLite archive and persists corrected evidence", () =
     const original = workspaceFixture();
     db().initialize(original);
     const sqlite = new DatabaseSync(path.join(directory, "workspace.sqlite"));
-    sqlite.exec("ALTER TABLE problem DROP COLUMN annotation; PRAGMA user_version = 1");
+    sqlite.exec("ALTER TABLE problem DROP COLUMN annotation; ALTER TABLE profile DROP COLUMN study; PRAGMA user_version = 1");
     sqlite.close();
     restart();
     assert.deepEqual(db().load().workspace, normalize(original));

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { SolverRings } from "./SolverRings";
-import { chapters } from "./catalog";
+import type { CourseNode } from "./domain";
 import { Plus, Minus, Focus } from "./PixelIcons";
 
 type Props = {
   selected: string;
-  section: number;
+  chapter: { name: string; nodes: CourseNode[] };
   select: (id: string) => void;
   count: (id: string) => number;
   onSelectedMount: (el: SVGGElement) => void;
@@ -20,7 +20,7 @@ function scaleAt(view: typeof home, ratio: number, x: number, y: number) {
   };
 }
 export function SkillMap({
-  section,
+  chapter,
   selected,
   select,
   count,
@@ -35,7 +35,6 @@ export function SkillMap({
     } | null>(null),
     suppress = useRef(false);
   const [view, setView] = useState(home);
-  const chapter = chapters[section];
   const chapterTotal = chapter.nodes.reduce(
     (sum, node) => sum + count(node.id),
     0,
