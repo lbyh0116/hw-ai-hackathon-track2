@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
 import { demo as baseDemo, nodes } from "./catalog";
+import {
+  AnnotationFields,
+  changeTopic,
+  emptyAnnotation,
+} from "./AnnotationFields";
 import { TopicSelect } from "./TopicSelect";
 import CropImage from "./CropImage";
 import { loadAnalysis } from "./analysis";
@@ -64,6 +69,17 @@ export default function Scan({
     [sample, setSample] = useState(false),
     [cropped, setCropped] = useState(false);
   const [api, setApi] = useState(window.traceAnalysis);
+  const [evidenceMode, setEvidenceMode] = useState<"hidden" | "show" | "mark">(
+    "hidden",
+  );
+  function locateEvidence(mode: "show" | "mark") {
+    const next = evidenceMode === mode ? "hidden" : mode;
+    setEvidenceMode(next);
+    if (next !== "hidden")
+      document
+        .querySelector(".crop-editor-frame")
+        ?.scrollIntoView({ block: "center" });
+  }
   const [analyzing, setAnalyzing] = useState(false);
   const [note, setNote] = useState("");
   const [draft, setDraft] = useState<Draft>({ ...empty }),
@@ -81,6 +97,7 @@ export default function Scan({
     setImage("");
     setDigest("");
     setDraft({ ...empty });
+    setEvidenceMode("hidden");
     setNote("");
     setSample(false);
     setCropped(false);
@@ -168,6 +185,7 @@ export default function Scan({
       )
         throw Error("返回的草稿无法校验，可重试或手动录入。");
       setDraft(result);
+      setEvidenceMode("hidden");
       setMessage("请对照原图核对建议，再确认归档。");
     } catch (err) {
       if (current === ticket.current) {
@@ -250,6 +268,23 @@ export default function Scan({
           ) : image ? (
             <CropImage
               src={image}
+              evidence={
+                evidenceMode !== "hidden" ? draft.annotation?.evidence : null
+              }
+              onMarkEvidence={
+                evidenceMode === "mark"
+                  ? (evidence) => {
+                      setDraft((value) => ({
+                        ...value,
+                        annotation: {
+                          ...(value.annotation ?? emptyAnnotation),
+                          evidence,
+                        },
+                      }));
+                      setEvidenceMode("show");
+                    }
+                  : undefined
+              }
               onCrop={async (url) => {
                 const current = ++ticket.current;
                 cancel.current?.abort();
@@ -273,6 +308,7 @@ export default function Scan({
                     ).join(""),
                   );
                   setDraft({ ...empty });
+                  setEvidenceMode("hidden");
                   setMessage("已裁剪，请核对选区并录入题目。");
                 } finally {
                   if (current === ticket.current) setBusy(false);
@@ -369,7 +405,9 @@ export default function Scan({
                 </span>
               </label>
             ))}
-            {Object.values(draft).some((value) => /\$|\\[(\[]/.test(value)) && (
+            {[draft.title, draft.steps, draft.reason, draft.method].some(
+              (value) => /\$|\\[(\[]/.test(value),
+            ) && (
               <details className="formula-preview" open>
                 <summary>公式预览</summary>
                 {[
@@ -394,10 +432,41 @@ export default function Scan({
               <span className="field-frame">
                 <TopicSelect
                   value={draft.node}
-                  onChange={(node) => setDraft({ ...draft, node })}
+                  onChange={(node) => setDraft(changeTopic(draft, node))}
                 />
               </span>
             </label>
+
+            <AnnotationFields draft={draft} onChange={setDraft} />
+            {image && (
+              <div className="actions">
+                {draft.annotation?.evidence && (
+                  <button type="button" onClick={() => locateEvidence("show")}>
+                    {evidenceMode === "show" ? "隐藏证据位置" : "定位原图证据"}
+                  </button>
+                )}
+                <button type="button" onClick={() => locateEvidence("mark")}>
+                  {evidenceMode === "mark" ? "取消标记" : "手动标记证据"}
+                </button>
+                {draft.annotation?.evidence && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraft({
+                        ...draft,
+                        annotation: { ...draft.annotation!, evidence: null },
+                      });
+                      setEvidenceMode("hidden");
+                    }}
+                  >
+                    移除证据框
+                  </button>
+                )}
+                {evidenceMode === "mark" && (
+                  <small>在左侧原图拖出证据框。</small>
+                )}
+              </div>
+            )}
             <button className="primary" disabled={!draft.title.trim()}>
               <ScanLine /> {busy ? "处理中…" : "确认归档"}
             </button>

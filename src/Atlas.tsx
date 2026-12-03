@@ -45,7 +45,9 @@ export default function Atlas({
         ),
       )
     : chapter.nodes;
-  const problems = profile.problems.filter((p) => p.node === selected);
+  const problems = profile.problems.filter(
+    (p) => p.node === selected || p.annotation?.related.includes(selected),
+  );
   const unresolved = profile.problems.filter((p) => p.stage < 4 && p.reason);
   const count = (id: string) => unresolved.filter((p) => p.node === id).length;
   const due = unresolved.filter((p) => p.due <= localDay()).length;
@@ -221,6 +223,7 @@ export default function Atlas({
                   onClick={() => openProblem(p.id)}
                 >
                   <span>
+                    {p.node !== selected && <small>关联考点</small>}
                     <MathText text={p.reason || p.title} />
                     {p.image && (
                       <img

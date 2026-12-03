@@ -9,6 +9,13 @@ export type Draft = {
   reason: string;
   method: string;
   node: string;
+  annotation?: Annotation;
+};
+export type EvidenceBox = { x: number; y: number; width: number; height: number };
+export type Annotation = {
+  basis: string;
+  related: string[];
+  evidence: EvidenceBox | null;
 };
 export type Problem = Draft & {
   id: string;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Draft, Problem } from "./domain";
+import { AnnotationFields, changeTopic } from "./AnnotationFields";
 import { TopicSelect } from "./TopicSelect";
 
 const fields = [
@@ -25,6 +26,7 @@ export function ProblemEditor({
     reason,
     method,
     node,
+    annotation: problem.annotation,
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,10 +72,11 @@ export function ProblemEditor({
           <span className="field-frame">
             <TopicSelect
               value={draft.node}
-              onChange={(value) => setDraft({ ...draft, node: value })}
+              onChange={(value) => setDraft(changeTopic(draft, value))}
             />
           </span>
         </label>
+        <AnnotationFields draft={draft} onChange={setDraft} />
         <div className="actions">
           <button className="primary" disabled={!draft.title.trim()}>
             保存修改

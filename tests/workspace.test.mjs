@@ -81,3 +81,20 @@ test("fresh initialization persists an empty marker without accepting a later st
     db().save(workspaceFixture());
     assert.equal(db().load().workspace.active, "old-profile-b");
   }));
+
+test("upgrades an existing SQLite archive and persists corrected evidence", () =>
+  inProfile(async (directory, db, restart) => {
+    const original = workspaceFixture();
+    db().initialize(original);
+    const sqlite = new DatabaseSync(path.join(directory, "workspace.sqlite"));
+    sqlite.exec("ALTER TABLE problem DROP COLUMN annotation; PRAGMA user_version = 1");
+    sqlite.close();
+    restart();
+    assert.deepEqual(db().load().workspace, normalize(original));
+    original.profiles[0].problems[0].annotation = {
+      basis: "先求定义域", related: ["I2"], evidence: { x: 120, y: 130, width: 400, height: 65 },
+    };
+    db().save(original);
+    restart();
+    assert.deepEqual(db().load().workspace, normalize(original));
+  }));

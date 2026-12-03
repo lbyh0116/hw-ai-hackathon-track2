@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHash, randomUUID } = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
+const { validAnnotation } = require("./evidence.cjs");
 
 const imageTypes = { png: "png", jpeg: "jpg", webp: "webp" };
 const extensions = { png: "png", jpg: "jpeg", webp: "webp" };
@@ -23,6 +24,7 @@ function validate(workspace) {
           !Number.isInteger(problem.stage) || problem.stage < 0 || problem.stage > 4 ||
           (problem.digest !== undefined && typeof problem.digest !== "string") ||
           (problem.image !== undefined && typeof problem.image !== "string") ||
+          (problem.annotation !== undefined && !validAnnotation(problem.annotation)) ||
           !Array.isArray(problem.events)) throw Error("Invalid problem");
       for (const event of problem.events) {
         if (!textFields(event, ["day", "result"]) || !["pass", "hint", "miss"].includes(event.result) ||
@@ -109,7 +111,7 @@ function openWorkspace(directory) {
   try {
     db.exec("PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 3000");
     const schema = db.prepare("PRAGMA user_version").get().user_version;
-    if (schema > 1) throw Error("Unsupported SQLite schema");
+    if (schema > 2) throw Error("Unsupported SQLite schema");
     if (schema === 0) transaction(() => db.exec(`
       CREATE TABLE profile (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, grade TEXT NOT NULL, position INTEGER NOT NULL
@@ -133,6 +135,9 @@ function openWorkspace(directory) {
       ) STRICT;
       PRAGMA user_version = 1;
     `));
+    if (schema < 2) transaction(() => db.exec(
+      "ALTER TABLE problem ADD COLUMN annotation TEXT; PRAGMA user_version = 2;"
+    ));
   } catch (error) {
     db.close();
     throw error;
@@ -142,13 +147,13 @@ function openWorkspace(directory) {
   const setActive = db.prepare("INSERT INTO workspace VALUES (1, ?)");
   const getProfiles = db.prepare("SELECT id, name, grade FROM profile ORDER BY position");
   const getProblems = db.prepare(
-    "SELECT id, title, steps, reason, method, node, added, due, stage, digest, image FROM problem WHERE profile = ? ORDER BY position",
+    "SELECT id, title, steps, reason, method, node, added, due, stage, digest, image, annotation FROM problem WHERE profile = ? ORDER BY position",
   );
   const getEvents = db.prepare(
     "SELECT day, result, variant FROM review_event WHERE profile = ? AND problem = ? ORDER BY position",
   );
   const addProfile = db.prepare("INSERT INTO profile VALUES (?, ?, ?, ?)");
-  const addProblem = db.prepare("INSERT INTO problem VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  const addProblem = db.prepare("INSERT INTO problem VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const addEvent = db.prepare("INSERT INTO review_event VALUES (?, ?, ?, ?, ?, ?)");
 
   function load() {
@@ -159,10 +164,11 @@ function openWorkspace(directory) {
     const cachedImages = new Map();
     const profiles = getProfiles.all().map((profile) => ({
       ...profile,
-      problems: getProblems.all(profile.id).map(({ digest: oldDigest, image, ...problem }) => {
+      problems: getProblems.all(profile.id).map(({ digest: oldDigest, image, annotation, ...problem }) => {
         if (image && !cachedImages.has(image)) cachedImages.set(image, images.get(image));
         return {
           ...problem,
+          ...(annotation ? { annotation: JSON.parse(annotation) } : {}),
           ...(oldDigest === null ? {} : { digest: oldDigest }),
           ...(image ? { image: cachedImages.get(image) } : {}),
           events: getEvents.all(profile.id, problem.id).map((event) => ({
@@ -188,6 +194,7 @@ function openWorkspace(directory) {
           profile.id, problem.id, problemPosition, problem.title, problem.steps, problem.reason,
           problem.method, problem.node, problem.added, problem.due, problem.stage,
           problem.digest ?? null, cachedImages.get(problem.image) ?? null,
+          problem.annotation ? JSON.stringify(problem.annotation) : null,
         );
         problem.events.forEach((event, eventPosition) => {
           addEvent.run(profile.id, problem.id, eventPosition, event.day, event.result, Number(event.variant));

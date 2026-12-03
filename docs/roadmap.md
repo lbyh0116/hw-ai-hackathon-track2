@@ -14,7 +14,7 @@
 
 | 阶段 | 工作 | 完成条件 |
 | --- | --- | --- |
-| 答辩优先 | [#6 逐行证据和跨章关联](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/6) | 原图证据可定位，关联考点可校对并回查；真实 API 用手写原稿复测。 |
+| 已开发，待真实 API 验收 | [#6 逐行证据和跨章关联](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/6) | 已支持原图证据定位与手动重画，最多两个关联考点可校对和回查。模拟与迁移测试通过，待用手写原稿验证真实 API 的定位精度。 |
 | 答辩优先 | [#5 演示、海报和 Windows 验收](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/5) | 第二台 Windows 走通导入、校对、归档、重启回读与离线复习，交付海报及完整录屏。 |
 | 后续迭代 | [#7 知识卡编辑和合并](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/7) | 能保存通用方法、合并同类卡并保留来源。 |
 | 后续迭代 | [#8 课程包和先修连线](https://github.com/lbyh0116/hw-ai-hackathon-track2/issues/8) | 分阶段与自定义课程可切换，原档案不丢失，跨章关系可导航。 |

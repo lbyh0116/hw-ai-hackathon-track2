@@ -20,6 +20,7 @@ import {
 } from "./PixelIcons";
 import { MathText } from "./MathText";
 import { knowledgeCards } from "./knowledge";
+import { EvidenceOverlay } from "./EvidenceOverlay";
 import { ProblemEditor } from "./ProblemEditor";
 
 import Atlas from "./Atlas";
@@ -453,12 +454,34 @@ function App() {
                               <h2>
                                 <MathText text={item.title} />
                               </h2>
+                              {item.annotation?.basis && (
+                                <p>
+                                  <MathText text={item.annotation.basis} />
+                                </p>
+                              )}
+                              {!!item.annotation?.related.length && (
+                                <p>
+                                  关联考点 ·{" "}
+                                  {item.annotation.related
+                                    .map(
+                                      (id) =>
+                                        nodes.find((n) => n.id === id)?.name ??
+                                        id,
+                                    )
+                                    .join("、")}
+                                </p>
+                              )}
                               {item.image && (
-                                <img
-                                  className="detail-img"
-                                  src={item.image}
-                                  alt="已归档原图"
-                                />
+                                <div className="evidence-photo">
+                                  <img
+                                    className="detail-img"
+                                    src={item.image}
+                                    alt="已归档原图"
+                                  />
+                                  <EvidenceOverlay
+                                    box={item.annotation?.evidence}
+                                  />
+                                </div>
                               )}
                               {[
                                 ["解题步骤", item.steps],

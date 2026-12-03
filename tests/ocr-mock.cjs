@@ -20,7 +20,10 @@ const sequence = [
   "network",
   "wait",
   "wait",
-  { ...normal, title: "求 {2,5,8} ∩ {2,8,11}。", node: "A2" },
+  { ...normal, title: "求两个区间的交集。", node: "A2", annotation: {
+    basis: "先确认交集，再核对区间端点。", related: ["I2", "A2", "UNKNOWN"],
+    evidence: { x: 100, y: 320, width: 600, height: 150 },
+  } },
   normal,
 ];
 

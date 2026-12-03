@@ -1,4 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
+import { EvidenceOverlay } from "./EvidenceOverlay";
+import type { EvidenceBox } from "./domain";
 import { Crop, RotateCcw } from "./PixelIcons";
 
 const full = { left: 0, top: 0, right: 1, bottom: 1 };
@@ -9,9 +11,13 @@ const clamp = (value: number, min: number, max: number) =>
 export default function CropImage({
   src,
   onCrop,
+  evidence,
+  onMarkEvidence,
 }: {
   src: string;
   onCrop: (url: string) => void;
+  evidence?: EvidenceBox | null;
+  onMarkEvidence?: (box: EvidenceBox) => void;
 }) {
   const image = useRef<HTMLImageElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -206,6 +212,9 @@ export default function CropImage({
               : undefined
           }
         />
+        {!editing && width > 0 && (evidence || onMarkEvidence) && (
+          <EvidenceOverlay box={evidence} onChange={onMarkEvidence} />
+        )}
         {editing && width > 0 && (
           <div
             className="crop-selection"

@@ -2010,3 +2010,31 @@ nav button:not(.active):hover {
   min-height: auto;
   padding: 12px 0 0;
 }
+
+.evidence-photo {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.evidence-photo img {
+  width: auto;
+  max-width: 100%;
+}
+.evidence-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.evidence-layer.marking {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.evidence-box {
+  position: absolute;
+  border: 2px solid #caff00;
+  background: #caff0020;
+  box-shadow: 0 0 0 1px #252821;
+}
