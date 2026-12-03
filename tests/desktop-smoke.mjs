@@ -47,6 +47,13 @@ try {
     .getByRole("button", { name: /今日到期/ })
     .getByText(/1 个问题/)
     .waitFor();
+  await p.getByRole("button", { name: /今日到期/ }).click();
+  await p.getByText(/查找同类题/).click();
+  const practiceResults = p.getByRole("group", { name: "同类题结果" });
+  await practiceResults.getByRole("button", { name: /为什么单调递减/ }).click();
+  await p.getByLabel("我的答案").fill("换底公式的分母为负。");
+  await p.getByRole("button", { name: "自评掌握" }).click();
+  await p.getByText("参考解法", { exact: true }).waitFor();
   await p.getByRole("button", { name: "知识地图", exact: true }).click();
   await p.getByRole("heading", { name: "知识地图" }).waitFor();
   assert.equal(
@@ -146,11 +153,13 @@ try {
   await archive.locator(".katex").waitFor();
   await p.getByRole("button", { name: "复习路线", exact: true }).click();
   await p.getByRole("button", { name: /今日到期/ }).click();
-  await p.getByLabel("我的答案").fill("x<2");
+  await p.getByText(/查找同类题/).click();
+  await practiceResults.getByRole("button", { name: /同类错因.*自动判分/ }).click();
+  await p.getByLabel("我的答案").fill("(-3,∞)");
   await p.getByRole("button", { name: "个人错题库", exact: true }).click();
   await p.getByRole("heading", { name: "个人错题库" }).waitFor();
   await p.getByRole("button", { name: "复习路线", exact: true }).click();
-  assert.equal(await p.getByLabel("我的答案").inputValue(), "x<2");
+  assert.equal(await p.getByLabel("我的答案").inputValue(), "(-3,∞)");
   await p.getByRole("button", { name: "核对答案" }).click();
   await p.getByText("已记录独立完成。").waitFor();
   await p.getByRole("button", { name: "完成路线" }).click();

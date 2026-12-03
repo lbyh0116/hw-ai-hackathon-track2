@@ -2077,3 +2077,27 @@ nav button:not(.active):hover {
 .prerequisite-links span {
   color: var(--lime);
 }
+
+.practice-options {
+  margin: 0 0 16px;
+}
+.practice-options summary {
+  cursor: pointer;
+}
+.practice-options [role="group"] {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.practice-options button {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+}
+.practice-options button[aria-pressed="true"] {
+  border-color: #53651b;
+  background: #e3edc8;
+}
+.practice-options small {
+  color: #4c5546;
+}

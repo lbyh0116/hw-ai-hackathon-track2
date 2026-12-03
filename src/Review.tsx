@@ -6,7 +6,8 @@ import {
   Route as RouteIcon,
 } from "./PixelIcons";
 import { planRoutes } from "./reviewPlan";
-import { exerciseFor, matchesAnswer } from "./exercises";
+import { matchesAnswer } from "./exercises";
+import { relatedPractice } from "./practice";
 import { MathText } from "./MathText";
 import { localDay, type Profile, type ReviewEvent } from "./domain";
 export default function Review({
@@ -29,6 +30,7 @@ export default function Review({
         feedback: string;
         seed: number;
         node?: string;
+        practiceId?: string;
       } | null;
       const current =
         session &&
@@ -41,7 +43,7 @@ export default function Review({
         session.node !== current.node &&
         !session.feedback
       ) {
-        return { ...session, answer: "", help: false };
+        return { ...session, answer: "", help: false, practiceId: undefined };
       }
       return session;
     } catch {
@@ -54,6 +56,7 @@ export default function Review({
   const [help, setHelp] = useState(saved?.help || false),
     [feedback, setFeedback] = useState(saved?.feedback || ""),
     [busy, setBusy] = useState(false);
+  const [practiceId, setPracticeId] = useState(saved?.practiceId);
   const p = profile.problems.find((v) => v.id === queue[index]);
   useEffect(() => {
     if (index < queue.length && !p) {
@@ -61,6 +64,7 @@ export default function Review({
       setAnswer("");
       setHelp(false);
       setFeedback("");
+      setPracticeId(undefined);
     }
   }, [index, p, queue.length]);
   const [minutes, setMinutes] = useState(12);
@@ -79,36 +83,68 @@ export default function Review({
             feedback,
             seed,
             node: p?.node,
+            practiceId,
           }),
         );
       else localStorage.removeItem(sessionKey);
     } catch {
       /* The current session remains usable when storage is full. */
     }
-  }, [queue, index, answer, help, feedback, seed, sessionKey, p?.node]);
-  const ex = p && exerciseFor(p.node, seed);
+  }, [
+    queue,
+    index,
+    answer,
+    help,
+    feedback,
+    seed,
+    sessionKey,
+    p?.node,
+    practiceId,
+  ]);
+  const choices = p ? relatedPractice(p, seed) : [];
+  const practice =
+    practiceId === "original"
+      ? undefined
+      : practiceId
+        ? choices.find((item) => item.id === practiceId)
+        : (choices.find((item) => item.id === "variant-0") ??
+          choices.find((item) => item.node === p?.node));
+  const ex = practice?.auto;
+  const appliesToProgress = !practice || practice.node === p?.node;
+  function choose(id: string) {
+    if (busy || feedback) return;
+    setPracticeId(id);
+    setAnswer("");
+    setHelp(false);
+  }
   function next() {
     setFeedback("");
     setAnswer("");
     setHelp(false);
     setIndex(index + 1);
     setSeed(seed + 1);
+    setPracticeId(undefined);
   }
   async function finish(correct: boolean) {
     if (!p || feedback || busy) return;
     setBusy(true);
     try {
-      await record(p.id, {
-        day: localDay(),
-        result: correct ? (help ? "hint" : "pass") : "miss",
-        variant: !!ex,
-      });
+      if (appliesToProgress)
+        await record(p.id, {
+          day: localDay(),
+          result: correct ? (help ? "hint" : "pass") : "miss",
+          variant: !!ex,
+        });
       setFeedback(
-        correct
-          ? help
-            ? "已记录提示后通过，明天再试。"
-            : "已记录独立完成。"
-          : "已记录本次困难，明天再试。" +
+        !appliesToProgress
+          ? correct
+            ? "关联考点练习已核对。"
+            : "关联考点仍可继续练习。" + (ex ? " 参考答案：" + ex.answer : "")
+          : correct
+            ? help
+              ? "已记录提示后通过，明天再试。"
+              : "已记录独立完成。"
+            : "已记录本次困难，明天再试。" +
               (ex ? " 参考答案：" + ex.answer : ""),
       );
     } finally {
@@ -146,6 +182,7 @@ export default function Review({
                 onClick={() => {
                   setQueue(r.items.map((v) => v.id));
                   setIndex(0);
+                  setPracticeId(undefined);
                   setSeed(r.items[0].events.length);
                 }}
               >
@@ -177,7 +214,7 @@ export default function Review({
       ) : (
         <section className="paper exercise">
           <small className="eyebrow">
-            {index + 1} / {queue.length} · {ex ? "原创变式" : "原题自评"}
+            {index + 1} / {queue.length} · {practice?.source ?? "原题自评"}
           </small>
           <button
             className="end-route"
@@ -187,13 +224,47 @@ export default function Review({
               setAnswer("");
               setFeedback("");
               setHelp(false);
+              setPracticeId(undefined);
             }}
           >
             结束本次路线
           </button>
           <h2>
-            <MathText text={ex?.prompt || p.title} />
+            <MathText text={practice?.prompt || p.title} />
           </h2>
+          {!!choices.length && !feedback && (
+            <details className="practice-options">
+              <summary>查找同类题 · {choices.length} 道</summary>
+              <div role="group" aria-label="同类题结果">
+                {choices.map((candidate) => (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    aria-pressed={practice?.id === candidate.id}
+                    disabled={busy}
+                    onClick={() => choose(candidate.id)}
+                  >
+                    <MathText text={candidate.prompt} />
+                    <small>
+                      {candidate.source} · {candidate.match} ·{" "}
+                      {candidate.auto ? "自动判分" : "自评"}
+                    </small>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-pressed={!practice}
+                  disabled={busy}
+                  onClick={() => choose("original")}
+                >
+                  重做原题
+                </button>
+              </div>
+            </details>
+          )}
+          {!appliesToProgress && (
+            <p>本题用于补练关联考点，原题的巩固进度保持当前状态。</p>
+          )}
           <label>
             我的答案
             <span className="field-frame">
@@ -216,7 +287,7 @@ export default function Review({
               {help && (
                 <p className="hint">
                   <CornerDownRight />
-                  <MathText text={ex?.hint || p.method || p.reason} />
+                  <MathText text={practice?.hint || p.method || p.reason} />
                 </p>
               )}
               {ex ? (
@@ -244,6 +315,12 @@ export default function Review({
           )}
           {feedback && (
             <>
+              {practice?.reference && (
+                <p>
+                  <strong>参考解法</strong>{" "}
+                  <MathText text={practice.reference} />
+                </p>
+              )}
               <p role="status">{feedback}</p>
               <button className="primary" onClick={next}>
                 {index + 1 === queue.length ? "完成路线" : "下一题"}

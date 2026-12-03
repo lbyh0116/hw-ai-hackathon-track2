@@ -27,6 +27,18 @@ test("known examples match the hand-calculated results across all chapters", () 
     K3: "10",
     P2: "1/4",
     S3: "4",
+    A5: "4",
+    F9: "1",
+    I5: "4",
+    E3: "3",
+    TR3: "4",
+    V1: "2",
+    G10: "14",
+    Q3: "2",
+    N3: "30",
+    D5: "-16",
+    P4: "1/6",
+    S4: "8/3",
   };
   for (const [node, answer] of Object.entries(expected)) {
     const exercise = exerciseFor(node, 0);
