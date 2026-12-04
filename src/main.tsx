@@ -19,6 +19,7 @@ import {
   X,
 } from "./PixelIcons";
 import { MathText } from "./MathText";
+import { BatchDelete } from "./BatchDelete";
 import { KnowledgeCards } from "./KnowledgeCards";
 import { CourseEditor } from "./CourseEditor";
 import { curriculum } from "./curriculum";
@@ -52,6 +53,7 @@ function App() {
   useButtonFeedback();
   const [settings, showSettings] = useState(false);
   const [settingsRevision, setSettingsRevision] = useState(0);
+  const [batch, setBatch] = useState(false);
   const [removing, setRemoving] = useState("");
   const [editingProblem, setEditingProblem] = useState("");
   const pendingEvidence = useRef<DOMRect | null>(null);
@@ -125,6 +127,7 @@ function App() {
   function navigate(to: Page) {
     setPreview(null);
     setPage(to);
+    setBatch(false);
     setDetail("");
     setRemoving("");
     setEditingProblem("");
@@ -216,12 +219,7 @@ function App() {
           <div className="mast-stats">
             {[
               ["错题", profile.problems.length],
-              [
-                "方法",
-                new Set(
-                  profile.problems.map((p) => p.method.trim()).filter(Boolean),
-                ).size,
-              ],
+              ["方法", knowledge.length],
               [
                 "练习",
                 profile.problems.reduce((sum, p) => sum + p.events.length, 0),
@@ -374,6 +372,7 @@ function App() {
                         {page === "problems" ? "个人错题库" : "个人知识库"}
                       </h1>
                     </div>
+                    {!batch && <button onClick={() => setBatch(true)}>批量编辑</button>}
                   </header>
                   <label className="search">
                     <Search />
@@ -392,7 +391,32 @@ function App() {
                       onChange={(e) => setQuery(e.target.value)}
                     />
                   </label>
-                  {page === "problems" ? (
+                  {batch ? (
+                    <BatchDelete
+                      key={JSON.stringify([profile.id, page, query])}
+                      entries={page === "problems" ? filtered : cards}
+                      methods={page === "methods"}
+                      done={() => setBatch(false)}
+                      remove={async (ids) => {
+                        const selected = new Set(ids);
+                        if (page === "problems") {
+                          await updateProblems(items => items.filter(p => !selected.has(p.id)));
+                          if (selected.has(detail)) setDetail("");
+                        } else {
+                          const topics = new Set(knowledge.filter(c => selected.has(c.id)).flatMap(c => c.topics));
+                          await commit(data => ({
+                            ...data,
+                            profiles: data.profiles.map(p => p.id !== profile.id ? p : {
+                              ...p,
+                              problems: p.problems.map(item => topics.has(item.node) ? { ...item, method: "" } : item),
+                              study: { ...p.study, knowledge: p.study?.knowledge?.filter(g => !g.topics.some(t => topics.has(t))) ?? [] },
+                            }),
+                          }));
+                        }
+                        setToast(`已删除 ${ids.length} 项`);
+                      }}
+                    />
+                  ) : page === "problems" ? (
                     <div className="archive-desk">
                       <div className="library">
                         {filtered.map((p) => (
