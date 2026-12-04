@@ -14,6 +14,7 @@ function decodePng(bytes, width, height) {
 }
 
 function startDesktop(analysisOptions = {}) {
+  if (process.platform === "win32") app.setAppUserModelId("school.trace.study");
   const configure = process.argv.includes("--configure-deepseek");
   const clear = process.argv.includes("--clear-deepseek");
   const configuredKey = configure ? process.env.TRACE_DEEPSEEK_API_KEY : undefined;
@@ -36,6 +37,7 @@ function startDesktop(analysisOptions = {}) {
   function openWindow() {
     win = new BrowserWindow({
       title: "回路 TRACE",
+      icon: path.join(__dirname, "trace-icon.png"),
       width: 1440,
       height: 940,
       minWidth: 880,

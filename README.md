@@ -10,7 +10,7 @@ npm ci
 npm run desktop
 ```
 
-前端热更新使用 `npm run dev`，打开终端给出的本机地址。桌面版与浏览器预览各自保存本地档案。Windows 目录包执行 `npm run pack:win`，再打开 `release/win-unpacked/TRACE.exe`。分发时保留整个 win-unpacked 文件夹。
+前端热更新使用 `npm run dev`，打开终端给出的本机地址。桌面版与浏览器预览各自保存本地档案。Windows 目录包执行 `npm run pack:win`，再打开 `release/win-unpacked/TRACE.exe`。分发目录包时保留整个 win-unpacked 文件夹。运行 `npm run dist:win` 生成带 TRACE 图标的 Windows x64 安装程序，位于 `release/windows/TRACE-Setup-0.1.0-x64.exe`。
 
 ## 本地体验
 
