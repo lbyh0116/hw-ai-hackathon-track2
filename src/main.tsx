@@ -29,7 +29,7 @@ import { ProblemEditor } from "./ProblemEditor";
 import Atlas from "./Atlas";
 import Scan, { type Capture } from "./Scan";
 import Review from "./Review";
-import { nodes, sampleWorkspace } from "./catalog";
+import { nodes, sampleWorkspace, upgradeDemo } from "./catalog";
 import { localDay, recordReview, type Problem, type Workspace } from "./domain";
 import { store } from "./store";
 import { useButtonFeedback, landEvidence } from "./feedback";
@@ -60,7 +60,7 @@ function App() {
     [error, setError] = useState(""),
     [toast, setToast] = useState("");
   const [page, setPage] = useState<Page>("map"),
-    [selected, select] = useState("F3"),
+    [selected, select] = useState("I4"),
     [detail, setDetail] = useState(""),
     [query, setQuery] = useState("");
   const [profiles, showProfiles] = useState(false),
@@ -70,9 +70,9 @@ function App() {
     latest = useRef<Workspace | undefined>(undefined);
   useEffect(() => {
     (async () => {
-      let data = await store.load();
-      if (!data) {
-        data = sampleWorkspace();
+      const previous = await store.load();
+      const data = previous ? upgradeDemo(previous) : sampleWorkspace();
+      if (data !== previous) {
         await store.save(data);
       }
       latest.current = data;
@@ -82,7 +82,7 @@ function App() {
       const initial = curriculum(activeProfile?.study);
       if (
         !initial.some((chapter) =>
-          chapter.nodes.some((node) => node.id === "F3"),
+          chapter.nodes.some((node) => node.id === "I4"),
         )
       )
         select(initial[0]?.nodes[0]?.id ?? "F3");

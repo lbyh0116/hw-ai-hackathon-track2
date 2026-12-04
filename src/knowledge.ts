@@ -1,4 +1,4 @@
-import { nodes } from "./catalog";
+import { nodes, equalityMethod } from "./catalog";
 import type { KnowledgeGroup, Problem } from "./domain";
 
 // Reference strategies never interpolate archived problem text.
@@ -24,7 +24,7 @@ const topicMethods: Readonly<Record<string, string>> = {
   A2: "交集要求元素同时属于各集合，并集要求至少属于一个集合；取补集前先确认全集。",
   F3: "先写出真数大于零，并检查底数大于零且不等于一。求定义域时检查边界；比较对数大小时先判断单调方向。",
   I2: "分别代入区间端点检查是否成立。可取的端点用方括号，不能取的端点用圆括号。",
-  I4: "使用基本不等式前，先检查参与的量为正，所求表达式与和或积是否对应。最后检查等号条件能否同时满足。",
+  I4: equalityMethod,
   G2: "求棱锥体积时用底面积乘垂直高度再除以三。若已知侧面面积，先用侧面内的一组底和对应高求尺度，再单独找棱锥高。",
 };
 

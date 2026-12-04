@@ -35,6 +35,13 @@ async function importAndCrop(p, png) {
 
 let { app, p } = await launch();
 try {
+  await p.getByAltText("关联错题原图缩略图").waitFor();
+  await p.getByRole("button", { name: "导入错题" }).click();
+  await p.getByText("体验内置样题").click();
+  assert.match(await p.getByLabel("确认的错因（选填）").inputValue(), /355/);
+  assert.equal(await p.getByLabel("归档节点").inputValue(), "I4");
+  assert.ok(await p.getByAltText("待校对的错题原图").evaluate(async img => { await img.decode(); return img.naturalWidth > 800; }));
+  await p.getByRole("button", { name: "知识地图", exact: true }).click();
   await p.getByText("章节总览", { exact: true }).click();
   await p
     .locator(".chapter-overview")
@@ -50,8 +57,8 @@ try {
   await p.getByRole("button", { name: /今日到期/ }).click();
   await p.getByText(/查找同类题/).click();
   const practiceResults = p.getByRole("group", { name: "同类题结果" });
-  await practiceResults.getByRole("button", { name: /为什么单调递减/ }).click();
-  await p.getByLabel("我的答案").fill("换底公式的分母为负。");
+  await practiceResults.getByRole("button", { name: /说明等号条件/ }).click();
+  await p.getByLabel("我的答案").fill("两数相等时取到。");
   await p.getByRole("button", { name: "自评掌握" }).click();
   await p.getByText("参考解法", { exact: true }).waitFor();
   await p.getByRole("button", { name: "知识地图", exact: true }).click();

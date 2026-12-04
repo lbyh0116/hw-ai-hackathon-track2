@@ -20,7 +20,7 @@ try {
   await p.getByRole("button", { name: "个人知识库", exact: true }).click();
   const current = p
     .locator(".method")
-    .filter({ has: p.getByRole("heading", { name: "对数函数", exact: true }) });
+    .filter({ has: p.getByRole("heading", { name: "基本不等式", exact: true }) });
   await current.getByRole("button", { name: "编辑或合并知识卡" }).click();
   await current.getByLabel("合并到同一张知识卡").selectOption("A2");
   await current.getByLabel("通用方法").fill("写出对象的限制条件，再核对边界。");

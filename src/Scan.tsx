@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FileImage, ImagePlus, ScanLine, Upload, X } from "./PixelIcons";
-import { demo as baseDemo, nodes } from "./catalog";
+import { demo, nodes } from "./catalog";
 import {
   AnnotationFields,
   changeTopic,
@@ -10,11 +10,6 @@ import { TopicSelect } from "./TopicSelect";
 import CropImage from "./CropImage";
 import { loadAnalysis } from "./analysis";
 import { MathText } from "./MathText";
-const demo: Draft = {
-  ...baseDemo,
-  title: "求函数 g(x) = log₂(x − 4) 的定义域。",
-  steps: "x − 4 ≥ 0，因此 x ≥ 4。",
-};
 import type { Draft } from "./domain";
 export type Capture = Draft & { image?: string; digest?: string };
 const empty: Draft = {
@@ -259,13 +254,14 @@ export default function Scan({
                 onClick={() => {
                   reset();
                   setSample(true);
+                  setImage(demo.image);
                   setDraft({ ...demo });
                 }}
               >
                 体验内置样题
               </button>
             </div>
-          ) : image ? (
+          ) : (
             <CropImage
               src={image}
               evidence={
@@ -302,6 +298,7 @@ export default function Scan({
                   if (current !== ticket.current) return;
                   setImage(url);
                   setCropped(true);
+                  setSample(false);
                   setDigest(
                     Array.from(new Uint8Array(hash), (v) =>
                       v.toString(16).padStart(2, "0"),
@@ -315,14 +312,6 @@ export default function Scan({
                 }
               }}
             />
-          ) : (
-            <div className="sample-paper">
-              <small>原创样题 · 演示稿</small>
-              <h2>对数函数</h2>
-              <p>{demo.title}</p>
-              <hr />
-              <p>{demo.steps}</p>
-            </div>
           )}
         </div>
         <form
@@ -335,7 +324,7 @@ export default function Scan({
               await save({
                 ...draft,
                 image: image || undefined,
-                digest: digest || (sample ? "builtin-log-linear" : undefined),
+                digest: digest || (sample ? "builtin-cauchy-equality" : undefined),
               });
             } catch (err) {
               setMessage(err instanceof Error ? err.message : "保存失败");
@@ -355,7 +344,7 @@ export default function Scan({
                   : "可手动录入，或先框选并应用裁剪，再选择是否发送给 DeepSeek。"
                 : "本地手动模式 · 可录入题干、步骤与判断。"}
           </p>
-          {image && api && (
+          {image && !sample && api && (
             <label>
               给 AI 的备注（选填）
               <span className="field-frame">
