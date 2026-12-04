@@ -2109,3 +2109,10 @@ nav button:not(.active):hover {
 .batch-entry input { width: 18px; height: 18px; flex: none; accent-color: #c6ff00; }
 .batch-entry:has(:checked) { background: #23291a; }
 .batch-confirm { padding: 2px 16px; border-left: 3px solid #c6ff00; }
+
+.paper textarea { field-sizing: content; height: auto; min-height: 2.75em; max-height: none; resize: none; }
+.correction-reading, .correction-field { margin-block: 16px; min-width: 0; }
+.correction-reading p { margin-block: 4px 0; }
+.paper .formula-token { display: inline; font: inherit; padding: 2px; border: 0; border-bottom: 1px dotted currentColor; }
+.correction-field .formula-preview { line-height: 1.8; overflow-wrap: anywhere; }
+.visual-mathfield math-field { display: block; width: 100%; max-width: 100%; font-size: 1.25rem; margin-block: 8px; }

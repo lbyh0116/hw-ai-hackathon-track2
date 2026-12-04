@@ -38,8 +38,23 @@ try {
   await p.getByAltText("关联错题原图缩略图").waitFor();
   await p.getByRole("button", { name: "导入错题" }).click();
   await p.getByText("体验内置样题").click();
+  assert.equal(await p.getByLabel("题干", { exact: true }).count(), 0);
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   assert.match(await p.getByLabel("确认的错因（选填）").inputValue(), /355/);
   assert.equal(await p.getByLabel("归档节点").inputValue(), "I4");
+  const field = p.locator(".correction-field").first();
+  await field.getByRole("button", { name: "编辑公式 1", exact: true }).click();
+  const math = field.locator("math-field");
+  await math.waitFor();
+  await math.press("End");
+  await math.press("7");
+  assert.match(await field.locator("textarea").inputValue(), /7/);
+  await p.getByRole("button", { name: "完成编辑", exact: true }).click();
+  await p.locator(".correction-reading").first().getByText(/7/).first().waitFor();
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
+  const longField = field.locator("textarea");
+  await longField.fill("测试自动换行".repeat(160));
+  assert.ok(await longField.evaluate(el => el.scrollHeight <= el.clientHeight + 2 && el.clientHeight > 100));
   assert.ok(await p.getByAltText("待校对的错题原图").evaluate(async img => { await img.decode(); return img.naturalWidth > 800; }));
   await p.getByRole("button", { name: "知识地图", exact: true }).click();
   await p.getByText("章节总览", { exact: true }).click();
@@ -109,6 +124,7 @@ try {
     return c.toDataURL().split(",")[1];
   });
   await importAndCrop(p, png);
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   assert.equal(
     await p.evaluate(() => window.traceDesktop.analysisAvailable()),
     false,
@@ -126,6 +142,7 @@ try {
   await p.getByAltText("关联错题原图缩略图").waitFor();
   await p.getByRole("button", { name: "导入错题" }).click();
   await importAndCrop(p, png);
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   await p.getByLabel("题干", { exact: true }).fill("同档案重复图");
   await p.getByRole("button", { name: "确认归档" }).click();
   await p.locator(".notice").filter({ hasText: "已经归档" }).waitFor();
@@ -135,6 +152,7 @@ try {
   await p.getByRole("button", { name: "创建档案" }).click();
   await p.getByRole("button", { name: "导入错题" }).click();
   await importAndCrop(p, png);
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   await p.getByLabel("题干", { exact: true }).fill("其他档案同一张图");
   await p.getByRole("button", { name: "确认归档" }).click();
   await archive.getByRole("heading", { name: "其他档案同一张图" }).waitFor();

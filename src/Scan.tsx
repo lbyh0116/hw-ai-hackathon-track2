@@ -9,9 +9,14 @@ import {
 import { TopicSelect } from "./TopicSelect";
 import CropImage from "./CropImage";
 import { loadAnalysis } from "./analysis";
+import { CorrectionField } from "./CorrectionField";
 import { MathText } from "./MathText";
 import type { Draft } from "./domain";
 export type Capture = Draft & { image?: string; digest?: string };
+const correctionFields = [
+  ["title", "题干"], ["steps", "我的解题步骤（选填）"],
+  ["reason", "确认的错因（选填）"], ["method", "方法卡（选填）"],
+] as const;
 const empty: Draft = {
   title: "",
   steps: "",
@@ -63,6 +68,7 @@ export default function Scan({
     [digest, setDigest] = useState(""),
     [sample, setSample] = useState(false),
     [cropped, setCropped] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [api, setApi] = useState(window.traceAnalysis);
   const [evidenceMode, setEvidenceMode] = useState<"hidden" | "show" | "mark">(
     "hidden",
@@ -86,6 +92,7 @@ export default function Scan({
   const editing = !!image || sample;
   function reset() {
     ticket.current++;
+    setExpanded(false);
     cancel.current?.abort();
     cancel.current = null;
     setBusy(false);
@@ -179,6 +186,7 @@ export default function Scan({
         )
       )
         throw Error("返回的草稿无法校验，可重试或手动录入。");
+      setExpanded(false);
       setDraft(result);
       setEvidenceMode("hidden");
       setMessage("请对照原图核对建议，再确认归档。");
@@ -304,6 +312,7 @@ export default function Scan({
                       v.toString(16).padStart(2, "0"),
                     ).join(""),
                   );
+                  setExpanded(false);
                   setDraft({ ...empty });
                   setEvidenceMode("hidden");
                   setMessage("已裁剪，请核对选区并录入题目。");
@@ -371,51 +380,20 @@ export default function Scan({
               </button>
             ))}
           <fieldset disabled={!editing || busy}>
-            {(
-              [
-                ["title", "题干"],
-                ["steps", "我的解题步骤（选填）"],
-                ["reason", "确认的错因（选填）"],
-                ["method", "方法卡（选填）"],
-              ] as const
-            ).map(([k, title]) => (
-              <label key={k}>
-                {title}
-                <span className="field-frame">
-                  <textarea
-                    aria-label={title}
-                    rows={k === "title" ? 2 : 1}
-                    required={k === "title"}
-                    value={draft[k]}
-                    onChange={(e) =>
-                      setDraft({ ...draft, [k]: e.target.value })
-                    }
-                  />
-                </span>
-              </label>
-            ))}
-            {[draft.title, draft.steps, draft.reason, draft.method].some(
-              (value) => /\$|\\[(\[]/.test(value),
-            ) && (
-              <details className="formula-preview" open>
-                <summary>公式预览</summary>
-                {[
-                  ["题干", draft.title],
-                  ["步骤", draft.steps],
-                  ["错因", draft.reason],
-                  ["方法卡", draft.method],
-                ]
-                  .filter(([, value]) => value)
-                  .map(([label, value]) => (
-                    <div key={label}>
-                      <strong>{label}</strong>
-                      <p>
-                        <MathText text={value} />
-                      </p>
-                    </div>
-                  ))}
-              </details>
-            )}
+            <button type="button" aria-expanded={expanded} aria-controls="correction-content"
+              onClick={() => setExpanded(!expanded)}>{expanded ? "完成编辑" : "编辑"}</button>
+            <div id="correction-content">
+              {expanded && <p>点排版后的公式可直接修改，也可以在文本框里编辑 LaTeX。</p>}
+              {correctionFields.map(([key, label]) => expanded ? (
+                <CorrectionField key={key} label={label} value={draft[key]}
+                  change={value => setDraft(current => ({ ...current, [key]: value }))} />
+              ) : draft[key] && (
+                <section key={key} className="correction-reading">
+                  <strong>{label.replace("（选填）", "")}</strong>
+                  <p><MathText text={draft[key]} /></p>
+                </section>
+              ))}
+            </div>
             <label>
               归档节点
               <span className="field-frame">

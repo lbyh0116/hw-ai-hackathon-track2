@@ -57,6 +57,7 @@ try {
   await p.getByLabel("给 AI 的备注（选填）").fill("蓝笔是我的订正");
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   const [first] = await requests();
   assert.match(first.instruction, /蓝笔是我的订正/);
   assert(first.width < 560 && first.height < 260 && first.width > 400 && first.height > 120);
@@ -73,28 +74,33 @@ try {
   await cropFixture("blurry");
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   assert.match(await steps.inputValue(), /辨不清/);
   assert.equal(await reason.inputValue(), "");
   assert.match(await method.inputValue(), /分区间/);
   await cropFixture("no-work");
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   assert.equal(await steps.inputValue(), "");
   assert.equal(await reason.inputValue(), "");
 
   await cropFixture("heading-conflict");
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   const node = p.getByLabel("归档节点");
   assert.equal(await node.inputValue(), "F3");
   assert.match(await title.inputValue(), /log₂/);
   await cropFixture("multi-topic");
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   assert.match(await title.inputValue(), /x²/);
   assert.equal(await node.inputValue(), "F3");
 
   await cropFixture("repeat");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   await title.fill("手动输入保留");
   await send.click();
   await status("DeepSeek 暂不可用");
@@ -109,6 +115,7 @@ try {
   assert.equal(await preview.isVisible(), true);
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   assert.equal(await node.inputValue(), "A2");
   assert.equal(await p.getByLabel("关联考点 1").inputValue(), "I2");
   await p.getByRole("button", { name: "定位原图证据" }).click();
@@ -148,6 +155,7 @@ try {
   await cropPreview();
   await send.click();
   await status("请对照原图");
+  await p.getByRole("button", { name: "编辑", exact: true }).click();
   const last = (await requests()).at(-1);
   assert(last.width > 1000 && last.height > 1000 && last.width * last.height <= 1_900_000);
   console.log("OCR mock verified: consent, drafts, failure recovery, archive and high-resolution JPG.");
